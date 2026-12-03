@@ -26,6 +26,18 @@ case "$(uname -s)" in
     ;;
 esac
 
+# Linux, with MAX_GLIBC set (release builds): the binary must not need a glibc
+# newer than that, or it won't start on the distributions still using an older
+# one ("version `GLIBC_2.xx' not found").
+if [ "$(uname -s)" = Linux ] && [ -n "${MAX_GLIBC:-}" ]; then
+  needed=$(objdump -T "$bin" | grep -o 'GLIBC_[0-9.]*' | sed 's/GLIBC_//' | sort -uV | tail -n 1)
+  echo "glibc needed: ${needed:-none} (at most $MAX_GLIBC)"
+  if [ -n "$needed" ] && [ "$(printf '%s\n%s\n' "$needed" "$MAX_GLIBC" | sort -V | tail -n 1)" != "$MAX_GLIBC" ]; then
+    echo "::error::$bin needs glibc $needed, newer than $MAX_GLIBC: build it on an older system"
+    exit 1
+  fi
+fi
+
 if [ -n "$bad" ]; then
   echo "::error::$bin links libraries users may not have:"
   echo "$bad"

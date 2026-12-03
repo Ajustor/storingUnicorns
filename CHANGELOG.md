@@ -7,6 +7,21 @@ est aussi affichée dans l'application lors d'une mise à jour et sur la
 Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et les
 numéros de version suivent le [versionnage sémantique](https://semver.org/lang/fr/).
 
+## [Unreleased]
+
+### Ajouts
+
+- `install.sh` ajoute lui-même `~/.local/bin` au `PATH` (bash, zsh, fish) au
+  lieu d'afficher la ligne à copier ; `NO_MODIFY_PATH=1` s'en passe.
+
+### Corrections
+
+- Linux : l'AppImage et le binaire seul démarrent de nouveau. Compilés sur la
+  dernière Ubuntu, ils exigeaient une glibc trop récente (« version
+  `GLIBC_2.43' not found ») ; ils le sont maintenant sur Ubuntu 22.04 et
+  tournent sur toute distribution avec la glibc 2.35 ou plus récente (Ubuntu
+  22.04+, Debian 12+, Fedora 36+…). La release vérifie ce plafond.
+
 ## [0.23.1] - 2026-11-27
 
 ### Corrections

@@ -782,7 +782,8 @@ remplacé). Ils sont produits par `scripts/build-macos-app.sh` (à lancer sur ma
 
 En ligne de commande (binaire seul) :
 
-- Linux / macOS : `curl -fsSL https://ajustor.github.io/storingUnicorns/install.sh | sh`
+- Linux / macOS : `curl -fsSL https://ajustor.github.io/storingUnicorns/install.sh | sh` (installe dans
+  `~/.local/bin` et l'ajoute au `PATH` du shell s'il le faut ; `NO_MODIFY_PATH=1` pour s'en passer)
 - Windows : `irm https://ajustor.github.io/storingUnicorns/install.ps1 | iex`, ou l'installateur `.msi`
   sur la [page de téléchargement](https://ajustor.github.io/storingUnicorns/)
 - Depuis les sources : `cargo install storingUnicorns`

@@ -7,6 +7,14 @@ est aussi affichée dans l'application lors d'une mise à jour et sur la
 Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et les
 numéros de version suivent le [versionnage sémantique](https://semver.org/lang/fr/).
 
+## [Unreleased]
+
+### Corrections
+
+- **Tri des résultats** : un clic n'importe où dans l'en-tête d'une colonne
+  la trie, et plus seulement sur son nom ; le nom complet d'une colonne
+  tronquée est dans l'infobulle de l'en-tête.
+
 ## [0.24.0] - 2026-12-17
 
 ### Nouveautés

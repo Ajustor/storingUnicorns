@@ -106,6 +106,8 @@ pub struct App {
     /// Ctrl+Tab (+1) / Ctrl+Shift+Tab (-1) presses of this frame, taken
     /// out of the raw input so egui does not also move the focus.
     tab_step: isize,
+    /// The app's icon, at the title bar's left.
+    icon: Option<egui::TextureHandle>,
 }
 
 impl App {
@@ -163,6 +165,7 @@ impl App {
             progress: status::Progress::default(),
             dialog: None,
             tab_step: 0,
+            icon: super::window::icon_texture(&cc.egui_ctx),
             pending_consoles,
             unbound_restored: false,
             closed: false,
@@ -714,6 +717,7 @@ impl eframe::App for App {
         let ctx = &ui.ctx().clone();
         self.shortcuts(ctx);
 
+        super::window::title_bar(ui, self.icon.as_ref());
         status::update_banner(self, ui);
         status::sign_in_banner(self, ui);
         status::status_bar(self, ui);
@@ -731,6 +735,8 @@ impl eframe::App for App {
         }
         egui::CentralPanel::default().show(ui, |ui| self.central(ui));
         dialogs::show(self, ctx);
+        // Last, so the edges are sensed over everything else.
+        unicorns_ui::window::resize_edges(ctx);
     }
 
     /// Final flush, whatever way the app ends (`on_close` runs once).

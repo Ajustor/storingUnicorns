@@ -21,6 +21,7 @@ mod tx;
 #[cfg(test)]
 mod ui_test;
 mod value_panel;
+mod window;
 mod worker;
 
 use std::sync::{Arc, Mutex};
@@ -42,7 +43,7 @@ pub fn run() -> anyhow::Result<()> {
         }
     };
     let options = eframe::NativeOptions {
-        viewport,
+        viewport: window::frameless(viewport),
         ..Default::default()
     };
     let action = exit_action.clone();

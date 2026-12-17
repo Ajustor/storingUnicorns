@@ -249,6 +249,13 @@ enum CellAction {
     Referencing(RowRef, usize),
 }
 
+/// The click area of a header cell: the whole cell, not only its text. It is
+/// registered before the label, which only senses hover, so a click anywhere
+/// in the cell lands here.
+fn header_cell(ui: &mut egui::Ui, id: egui::Id) -> egui::Response {
+    ui.interact(ui.max_rect(), id, Sense::click())
+}
+
 /// The marked header of a column: key icon and FK badge before the name,
 /// then the sort arrow.
 fn header_job(
@@ -446,13 +453,9 @@ pub fn show(
                 table
                     .header(row_h + 2.0, |mut header| {
                         header.col(|ui| {
-                            let r = ui
-                                .add(
-                                    egui::Label::new(RichText::new("#").weak())
-                                        .selectable(false)
-                                        .sense(Sense::click()),
-                                )
-                                .on_hover_text(format!(
+                            let r = header_cell(ui, id.with("header_all"));
+                            ui.add(egui::Label::new(RichText::new("#").weak()).selectable(false));
+                            let r = r.on_hover_text(format!(
                                     "Tout sélectionner ({})",
                                     label_here(&SELECT_ALL)
                                 ));
@@ -466,16 +469,17 @@ pub fn show(
                                 let sort = sort_shown.filter(|(sc, _)| *sc == c).map(|(_, a)| a);
                                 let link = opts.links.get(c).and_then(Option::as_ref);
                                 let (job, hover) = header_job(ui, column, link, sort);
-                                let r = ui
-                                    .add(
-                                        egui::Label::new(job)
-                                            .selectable(false)
-                                            .sense(Sense::click())
-                                            .truncate(),
-                                    )
-                                    .on_hover_text(format!(
-                                        "{hover} · cliquer pour trier · Maj+clic : sélectionner la colonne"
-                                    ));
+                                let r = header_cell(ui, id.with(("header", c)));
+                                ui.add(
+                                    egui::Label::new(job)
+                                        .selectable(false)
+                                        .truncate()
+                                        .show_tooltip_when_elided(false),
+                                );
+                                let r = r.on_hover_text(format!(
+                                    "{} · {hover} · cliquer pour trier · Maj+clic : sélectionner la colonne",
+                                    column.name
+                                ));
                                 if r.clicked() && shift {
                                     column_clicked = Some(c);
                                 } else if r.clicked() {
@@ -1188,6 +1192,55 @@ mod tests {
         on_screen(&d, "r150c0");
         assert_eq!(press(&mut d, Key::ArrowUp, 150), Some((RowRef::Base(0), 0)));
         on_screen(&d, "r0c0");
+    }
+
+    /// A click anywhere in a header cell sorts, not only on its text.
+    #[test]
+    fn clicking_beside_a_header_name_sorts() {
+        use crate::engine::models::Column;
+        use crate::gui::ui_test::{click, Driver};
+        let columns = ["a", "b"]
+            .iter()
+            .map(|n| Column {
+                name: n.to_string(),
+                type_name: "TEXT".into(),
+                nullable: true,
+                is_primary_key: false,
+            })
+            .collect();
+        let result = QueryResult {
+            columns,
+            rows: vec![vec!["2".into(), "x".into()], vec!["1".into(), "y".into()]],
+            ..QueryResult::default()
+        };
+        let id = egui::Id::unique("grid");
+        let mut state = GridState::default();
+        let mut d = Driver::new();
+        let mut frame = |d: &mut Driver, events| {
+            d.central(events, |ui| {
+                show(
+                    ui,
+                    id,
+                    &mut state,
+                    GridOptions {
+                        result: &result,
+                        editable: false,
+                        server_sort: false,
+                        sort_indicator: None,
+                        links: &[],
+                        incoming: &[],
+                    },
+                );
+                state.sort
+            })
+        };
+        frame(&mut d, vec![]);
+        frame(&mut d, vec![]);
+        let name = d.text("a").expect("header of a drawn");
+        // Well right of the one-letter name, still inside its 140 px column.
+        let beside = name + egui::vec2(60.0, 0.0);
+        frame(&mut d, click(beside));
+        assert_eq!(frame(&mut d, vec![]), Some((0, true)));
     }
 
     /// Shift+arrows select a block, Ctrl+A everything: the copy is CSV;

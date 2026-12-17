@@ -259,9 +259,10 @@ pub fn show(
     let columns = cx.known_columns;
     let cache_id = id.with("highlight");
     let mut cache: HighlightCache = ui.data(|d| d.get_temp(cache_id)).unwrap_or_default();
-    let mut layouter = |ui: &egui::Ui, text: &dyn egui::TextBuffer, wrap_width: f32| -> Arc<Galley> {
-        cache.layout(ui, text.as_str(), columns, wrap_width)
-    };
+    let mut layouter = |ui: &egui::Ui,
+                        text: &dyn egui::TextBuffer,
+                        wrap_width: f32|
+     -> Arc<Galley> { cache.layout(ui, text.as_str(), columns, wrap_width) };
     let len = text.len();
     // Navigation keys go to the popup while it is open.
     let triggered = completion.intercept_keys(ui, text, id);

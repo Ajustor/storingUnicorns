@@ -37,7 +37,7 @@ impl Driver {
         let mut result = None;
         let out = self.ctx.run_test(input, |ctx| {
             if let Some(f) = f.take() {
-                let modal = egui::Modal::new(egui::Id::unique("dialog")).show(ctx, f);
+                let modal = crate::gui::modal::modal(ctx, egui::Id::unique("dialog")).show(ctx, f);
                 result = Some(modal.inner);
             }
         });

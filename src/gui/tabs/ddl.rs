@@ -64,9 +64,10 @@ impl DdlTab {
             }
             Some(Ok(sql)) => {
                 let highlight = &mut self.highlight;
-                let mut layouter = |ui: &egui::Ui, text: &dyn egui::TextBuffer, wrap_width: f32| -> Arc<Galley> {
-                    highlight.layout(ui, text.as_str(), &[], wrap_width)
-                };
+                let mut layouter =
+                    |ui: &egui::Ui, text: &dyn egui::TextBuffer, wrap_width: f32| -> Arc<Galley> {
+                        highlight.layout(ui, text.as_str(), &[], wrap_width)
+                    };
                 egui::ScrollArea::both()
                     .auto_shrink([false, false])
                     .show(ui, |ui| {

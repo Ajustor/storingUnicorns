@@ -529,7 +529,9 @@ impl ConsoleTab {
             }
             if cx.running {
                 if ui
-                    .button(RichText::new(format!("{} Annuler", icon::STOP)).color(theme::error(ui)))
+                    .button(
+                        RichText::new(format!("{} Annuler", icon::STOP)).color(theme::error(ui)),
+                    )
                     .on_hover_text("Annuler l'exécution (Échap)")
                     .clicked()
                 {

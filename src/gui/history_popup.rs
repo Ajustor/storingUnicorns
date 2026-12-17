@@ -381,7 +381,11 @@ fn entry_row(
         x += w;
     }
     let sql = RichText::new(text).monospace();
-    let sql = if e.ok { sql } else { sql.color(theme::error(ui)) };
+    let sql = if e.ok {
+        sql
+    } else {
+        sql.color(theme::error(ui))
+    };
     let line = popup::one_line(ui, sql, inner.right() - x, TextStyle::Monospace);
     painter.galley(egui::pos2(x, inner.top()), line, color);
     let meta = RichText::new(meta_line(e, now)).small();
@@ -413,7 +417,9 @@ fn preview_pane(ui: &mut egui::Ui, cache: &mut HighlightCache, e: &HistoryEntry,
         if e.ok {
             ui.label(RichText::new(format!("{} OK", icon::CHECK_CIRCLE)).weak());
         } else {
-            ui.label(RichText::new(format!("{} Erreur", icon::WARNING_CIRCLE)).color(theme::error(ui)));
+            ui.label(
+                RichText::new(format!("{} Erreur", icon::WARNING_CIRCLE)).color(theme::error(ui)),
+            );
         }
     });
     let text = preview_text(&e.sql);

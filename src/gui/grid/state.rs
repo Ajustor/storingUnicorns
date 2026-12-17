@@ -371,8 +371,8 @@ impl GridState {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::gui::ui_test::TestRun as _;
     use crate::engine::models::{Column, NULL_CELL};
+    use crate::gui::ui_test::TestRun as _;
 
     fn col(values: &[&str]) -> Vec<Vec<String>> {
         values.iter().map(|v| vec![v.to_string()]).collect()

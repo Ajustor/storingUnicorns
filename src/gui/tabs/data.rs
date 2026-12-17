@@ -609,9 +609,10 @@ impl DataTab {
             for (i, ((label, hint, mode, text), (completion, cache))) in
                 fields.into_iter().zip(completions).enumerate()
             {
-                let mut layouter = |ui: &egui::Ui, text: &dyn egui::TextBuffer, _wrap: f32| -> Arc<Galley> {
-                    cache.layout(ui, text.as_str(), columns, f32::INFINITY)
-                };
+                let mut layouter =
+                    |ui: &egui::Ui, text: &dyn egui::TextBuffer, _wrap: f32| -> Arc<Galley> {
+                        cache.layout(ui, text.as_str(), columns, f32::INFINITY)
+                    };
                 ui.label(RichText::new(label).monospace().strong());
                 // Navigation keys go to the popup while it is open.
                 let triggered = completion.intercept_keys(ui, text, ids[i]);
@@ -645,9 +646,9 @@ impl DataTab {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::gui::ui_test::TestRun as _;
     use crate::engine::models::Column;
     use crate::gui::grid::changes::RowRef;
+    use crate::gui::ui_test::TestRun as _;
 
     fn column(name: &str) -> Column {
         Column {

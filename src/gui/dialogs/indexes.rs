@@ -231,7 +231,9 @@ impl IndexDialog {
                             if ui
                                 .add_enabled(
                                     !primary && !self.busy,
-                                    egui::Button::new(RichText::new(icon::TRASH).color(theme::error(ui))),
+                                    egui::Button::new(
+                                        RichText::new(icon::TRASH).color(theme::error(ui)),
+                                    ),
                                 )
                                 .on_hover_text("Supprimer l'index")
                                 .clicked()
@@ -247,7 +249,10 @@ impl IndexDialog {
             ui.add_space(6.0);
             ui.horizontal(|ui| {
                 ui.colored_label(theme::error(ui), format!("Supprimer l'index « {name} » ?"));
-                if ui.button(RichText::new("Supprimer").color(theme::error(ui))).clicked() {
+                if ui
+                    .button(RichText::new("Supprimer").color(theme::error(ui)))
+                    .clicked()
+                {
                     answer = Some(IndexAnswer::Drop(name.clone()));
                 }
                 if ui.button("Garder").clicked() {

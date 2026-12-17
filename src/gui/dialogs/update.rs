@@ -210,7 +210,11 @@ fn body(ui: &mut egui::Ui, v: &View) -> Option<Option<UpdateAction>> {
             ui.spinner();
         }
         let text = RichText::new(&v.text);
-        ui.label(if v.notes.is_some() { text.strong() } else { text });
+        ui.label(if v.notes.is_some() {
+            text.strong()
+        } else {
+            text
+        });
     });
     if let Some(hint) = v.hint {
         ui.label(RichText::new(hint).weak());
@@ -463,11 +467,20 @@ fn job(ui: &egui::Ui, spans: &[Span], strong: bool) -> LayoutJob {
 /// browsingUnicorns).
 pub fn section_color(p: &Palette, title: &str) -> egui::Color32 {
     let title = title.to_lowercase();
-    if ["ajout", "nouveau", "add"].iter().any(|w| title.starts_with(w)) {
+    if ["ajout", "nouveau", "add"]
+        .iter()
+        .any(|w| title.starts_with(w))
+    {
         p.success
-    } else if ["correct", "corrig", "fix"].iter().any(|w| title.starts_with(w)) {
+    } else if ["correct", "corrig", "fix"]
+        .iter()
+        .any(|w| title.starts_with(w))
+    {
         p.warning
-    } else if ["retir", "supprim", "remov"].iter().any(|w| title.starts_with(w)) {
+    } else if ["retir", "supprim", "remov"]
+        .iter()
+        .any(|w| title.starts_with(w))
+    {
         p.error
     } else {
         p.cyan

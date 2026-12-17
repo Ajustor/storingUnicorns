@@ -5,6 +5,7 @@
 
 use egui::{Align, Key, Layout, Modifiers, RichText};
 use egui_phosphor::regular as icon;
+use unicorns_ui::{kit, Palette};
 
 use super::popup;
 use super::theme;
@@ -17,6 +18,36 @@ pub const SMALL_WIDTH: f32 = 440.0;
 pub const MEDIUM_WIDTH: f32 = 640.0;
 /// Room kept between a modal and the window's edges.
 const WINDOW_MARGIN: f32 = 32.0;
+/// The space between the modal's edge and its content (`unicorns-ui`'s
+/// dialogs').
+const MARGIN: i8 = unicorns_ui::dialog::MARGIN;
+/// The modal's corners' radius (`unicorns-ui`'s dialogs').
+const RADIUS: u8 = 16;
+/// Space under the header and above the footer.
+const HEADER_GAP: f32 = 12.0;
+const FOOTER_GAP: f32 = 14.0;
+/// The footer's buttons' padding: bigger, as in `unicorns-ui`'s dialogs.
+const BUTTON_PADDING: egui::Vec2 = egui::vec2(14.0, 7.0);
+
+/// The shared `egui::Modal` every dialog draws [`show`] in, with the look
+/// of the Unicorns apps' dialogs: the panel's colour, round corners, a
+/// soft shadow over a darker backdrop.
+pub fn modal(ctx: &egui::Context, id: egui::Id) -> egui::Modal {
+    let p = Palette::of_ctx(ctx, ctx.theme());
+    let frame = egui::Frame::NONE
+        .fill(p.panel)
+        .corner_radius(RADIUS)
+        .inner_margin(MARGIN)
+        .shadow(egui::Shadow {
+            offset: [0, 8],
+            blur: 32,
+            spread: 0,
+            color: egui::Color32::from_black_alpha(120),
+        });
+    egui::Modal::new(id)
+        .frame(frame)
+        .backdrop_color(egui::Color32::from_black_alpha(150))
+}
 
 /// Width of a modal, by role.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -189,32 +220,33 @@ pub fn show<T: Clone>(
     let fresh = first_frame(ui, spec.title);
     let mut answer = ModalResponse::None;
 
+    // The header of the Unicorns apps' dialogs: the icon in the accent,
+    // the title big and strong; × on the right.
+    let p = Palette::of(ui);
     ui.horizontal(|ui| {
-        let title = match spec.icon {
-            Some(icon) => format!("{icon} {}", spec.title),
-            None => spec.title.to_owned(),
-        };
-        ui.heading(title);
+        if let Some(icon) = spec.icon {
+            ui.label(RichText::new(icon).size(24.0).color(p.accent_text));
+        }
+        ui.label(RichText::new(spec.title).size(18.0).strong().color(p.text));
         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-            let close = egui::Button::new(icon::X).frame(false);
-            if ui.add(close).on_hover_text("Fermer (Échap)").clicked() {
+            let close = kit::icon_button(ui, RichText::new(icon::X).size(16.0), "Fermer (Échap)");
+            if close.clicked() {
                 answer = ModalResponse::Cancel;
             }
         });
     });
-    ui.separator();
+    ui.add_space(HEADER_GAP);
     // Room left for the body: the window less the header drawn above, the
-    // footer (separator and a row of buttons), the message line and the
+    // footer (its gap and a row of buttons), the message line and the
     // frame's margins.
     let chrome = {
         let s = ui.spacing();
-        let line = s.interact_size.y + s.item_spacing.y;
         let header = ui.min_rect().height() + s.item_spacing.y;
-        let separator = 6.0 + s.item_spacing.y;
+        let footer = FOOTER_GAP + footer_height(ui) + s.item_spacing.y;
         let message = message.map_or(0.0, |(_, text)| {
             message_height(ui, text) + 4.0 + s.item_spacing.y
         });
-        header + separator + line + message + s.menu_margin.sum().y
+        header + footer + message + 2.0 * f32::from(MARGIN)
     };
     egui::ScrollArea::vertical()
         .id_salt("modal-body")
@@ -239,11 +271,12 @@ pub fn show<T: Clone>(
             .auto_shrink([false, true])
             .show(ui, |ui| ui.label(text));
     }
-    ui.separator();
+    ui.add_space(FOOTER_GAP);
     // One row exactly: a bare right-to-left layout would take (and centre
     // the buttons in) all the height left in the window.
-    let row = egui::vec2(ui.available_width(), ui.spacing().interact_size.y);
+    let row = egui::vec2(ui.available_width(), footer_height(ui));
     ui.allocate_ui_with_layout(row, Layout::right_to_left(Align::Center), |ui| {
+        ui.spacing_mut().button_padding = BUTTON_PADDING;
         // Right to left: the last slot is drawn first.
         for slot in footer_slots(spec.cancel.is_some(), buttons)
             .into_iter()
@@ -300,7 +333,9 @@ pub fn show<T: Clone>(
 /// Whether this is the first frame the modal titled `title` is drawn:
 /// it was not drawn on the previous pass.
 fn first_frame(ui: &egui::Ui, title: &str) -> bool {
-    let id = egui::Id::unique(ui.layer_id()).with("modal-pass").with(title);
+    let id = egui::Id::unique(ui.layer_id())
+        .with("modal-pass")
+        .with(title);
     let pass = ui.ctx().cumulative_pass_nr();
     let last: Option<u64> = ui.data_mut(|d| {
         let last = d.get_temp(id);
@@ -323,6 +358,12 @@ fn release_focus_behind(ui: &egui::Ui) {
     if layer != Some(ui.layer_id()) {
         ctx.memory_mut(|m| m.surrender_focus(id));
     }
+}
+
+/// Height of the footer's row: its buttons, bigger than egui's.
+fn footer_height(ui: &egui::Ui) -> f32 {
+    let text = ui.text_style_height(&egui::TextStyle::Button);
+    (text + 2.0 * BUTTON_PADDING.y).max(ui.spacing().interact_size.y)
 }
 
 /// Highest the message line grows (three lines) before it scrolls.
@@ -368,17 +409,14 @@ pub fn confirm<T: Clone>(
     )
 }
 
+/// A footer button, as the Unicorns apps': the main action filled with
+/// the gradient's purple, a destructive one in red.
 fn button<T>(ui: &mut egui::Ui, b: &ModalButton<T>) -> egui::Response {
-    let widget = match b.kind {
-        ButtonKind::Secondary => egui::Button::new(&b.label),
-        ButtonKind::Primary => {
-            egui::Button::new(RichText::new(&b.label).color(egui::Color32::WHITE)).fill(theme::accent_fill(ui))
-        }
-        ButtonKind::Danger => {
-            egui::Button::new(RichText::new(&b.label).color(egui::Color32::WHITE)).fill(theme::error(ui))
-        }
+    let response = match b.kind {
+        ButtonKind::Secondary => ui.add_enabled(b.enabled, egui::Button::new(&b.label)),
+        ButtonKind::Primary => kit::primary_button(ui, b.label.as_str(), b.enabled),
+        ButtonKind::Danger => kit::danger_button(ui, b.label.as_str(), b.enabled),
     };
-    let response = ui.add_enabled(b.enabled, widget);
     match &b.hint {
         Some(hint) => response.on_hover_text(hint).on_disabled_hover_text(hint),
         None => response,
@@ -501,7 +539,7 @@ mod tests {
                     ..Default::default()
                 };
                 let _ = ctx.run_test(input, |ctx| {
-                    let modal = egui::Modal::new(egui::Id::unique("t")).show(ctx, |ui| {
+                    let modal = modal(ctx, egui::Id::unique("t")).show(ctx, |ui| {
                         let _ = show(
                             ui,
                             ModalSpec::new("Titre", ModalSize::Large),

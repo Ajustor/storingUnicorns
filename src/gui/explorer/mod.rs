@@ -1164,7 +1164,9 @@ fn mongo_db_menu(ui: &mut egui::Ui, row: &SchemaRow, actions: &mut Vec<Action>) 
     );
     ui.separator();
     if ui
-        .button(RichText::new(format!("{} Supprimer la base…", icon::TRASH)).color(theme::error(ui)))
+        .button(
+            RichText::new(format!("{} Supprimer la base…", icon::TRASH)).color(theme::error(ui)),
+        )
         .clicked()
     {
         actions.push(Action::DropDatabase { connection, db });
@@ -1329,7 +1331,10 @@ fn collection_row(ui: &mut egui::Ui, t: &TableRef, open: bool, actions: &mut Vec
             actions,
         );
         if ui
-            .button(RichText::new(format!("{} Vider la collection…", icon::ERASER)).color(theme::error(ui)))
+            .button(
+                RichText::new(format!("{} Vider la collection…", icon::ERASER))
+                    .color(theme::error(ui)),
+            )
             .clicked()
         {
             actions.push(Action::EmptyCollection {
@@ -1339,7 +1344,10 @@ fn collection_row(ui: &mut egui::Ui, t: &TableRef, open: bool, actions: &mut Vec
             ui.close();
         }
         if ui
-            .button(RichText::new(format!("{} Supprimer la collection…", icon::TRASH)).color(theme::error(ui)))
+            .button(
+                RichText::new(format!("{} Supprimer la collection…", icon::TRASH))
+                    .color(theme::error(ui)),
+            )
             .clicked()
         {
             actions.push(Action::DropCollection {
@@ -1687,7 +1695,9 @@ fn table_row(ui: &mut egui::Ui, t: &TableRef, open: bool, actions: &mut Vec<Acti
             ui.close();
         }
         if ui
-            .button(RichText::new(format!("{} Vider la table…", icon::ERASER)).color(theme::error(ui)))
+            .button(
+                RichText::new(format!("{} Vider la table…", icon::ERASER)).color(theme::error(ui)),
+            )
             .clicked()
         {
             actions.push(Action::Truncate {
@@ -1782,8 +1792,8 @@ fn item_row(ui: &mut egui::Ui, d: &TableDetails, group: Group, index: usize, mon
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::gui::ui_test::TestRun as _;
     use crate::engine::models::SchemaInfo;
+    use crate::gui::ui_test::TestRun as _;
 
     #[test]
     fn redis_key_counts_are_grouped_and_bounded() {

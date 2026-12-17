@@ -1330,8 +1330,8 @@ impl ConnectionForm {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::gui::ui_test::TestRun as _;
     use crate::gui::modal::ButtonKind;
+    use crate::gui::ui_test::TestRun as _;
 
     fn existing() -> Vec<ConnectionConfig> {
         vec![ConnectionConfig {

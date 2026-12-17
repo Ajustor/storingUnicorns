@@ -122,7 +122,11 @@ impl ConsoleTab {
                     fixed_row(ui, row_height, i, |ui, _| {
                         ui.label(RichText::new(&line.time).weak());
                         let msg = RichText::new(&line.message);
-                        ui.label(if line.ok { msg } else { msg.color(theme::error(ui)) });
+                        ui.label(if line.ok {
+                            msg
+                        } else {
+                            msg.color(theme::error(ui))
+                        });
                         if !line.sql.is_empty() {
                             let r = ui
                                 .add(
@@ -249,8 +253,8 @@ mod tests {
     use chrono::Local;
 
     use super::*;
-    use crate::gui::ui_test::TestRun as _;
     use crate::gui::tabs::console::LogLine;
+    use crate::gui::ui_test::TestRun as _;
 
     /// "Sortie" with 2 000 lines, idle frames.
     /// `cargo test --release -- --ignored bench_console_log --nocapture`

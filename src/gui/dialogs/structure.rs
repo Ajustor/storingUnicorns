@@ -559,8 +559,8 @@ fn links_sections(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::gui::ui_test::TestRun as _;
     use crate::gui::modal::ButtonKind;
+    use crate::gui::ui_test::TestRun as _;
 
     #[test]
     fn edit_builds_the_right_modification() {

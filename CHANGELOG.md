@@ -7,6 +7,27 @@ est aussi affichée dans l'application lors d'une mise à jour et sur la
 Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et les
 numéros de version suivent le [versionnage sémantique](https://semver.org/lang/fr/).
 
+## [Unreleased]
+
+### Nouveautés
+
+- **Le style des applications Unicorns** : storingUnicorns prend l'apparence
+  de browsingUnicorns (bibliothèque `unicorns-ui`) : palette violet nuit et
+  cyan en thème sombre comme en clair, police d'interface du système, icônes
+  Phosphor.
+- **Nouvelle fenêtre** : sous Windows et Linux, plus de cadre système ; une
+  barre de titre en dégradé porte l'icône, le nom et les boutons de la
+  fenêtre (sa partie vide la déplace, un double clic l'agrandit) et les bords
+  la redimensionnent. macOS garde ses boutons, posés sur la barre.
+- **Fenêtre de mise à jour** identique à celle de browsingUnicorns : un
+  bandeau avec l'état (nouvelle version, mise à jour en cours, prête à
+  redémarrer…) et « version actuelle → nouvelle », les notes de version avec
+  une pastille colorée par section, puis **Mettre à jour**, **Plus tard** et
+  **Ignorer cette version**.
+- Toutes les boîtes de dialogue ont le même habillage : coins arrondis, ombre,
+  titre en gras avec son icône, bouton principal violet, bouton destructif en
+  rouge.
+
 ## [0.24.0] - 2026-12-03
 
 ### Ajouts

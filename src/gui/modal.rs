@@ -7,7 +7,7 @@ use egui::{Align, Key, Layout, Modifiers, RichText};
 use egui_phosphor::regular as icon;
 
 use super::popup;
-use super::theme::{ACCENT, ERROR, SUCCESS};
+use super::theme;
 
 /// Label of the cancel button every modal shows (but information ones).
 pub const CANCEL: &str = "Annuler";
@@ -226,8 +226,8 @@ pub fn show<T: Clone>(
         ui.add_space(4.0);
         let text = RichText::new(text);
         let text = match kind {
-            MessageKind::Error => text.color(ERROR),
-            MessageKind::Success => text.color(SUCCESS),
+            MessageKind::Error => text.color(theme::error(ui)),
+            MessageKind::Success => text.color(theme::success(ui)),
             MessageKind::Info => text.weak(),
         };
         // At most a few lines: a longer message scrolls.
@@ -372,10 +372,10 @@ fn button<T>(ui: &mut egui::Ui, b: &ModalButton<T>) -> egui::Response {
     let widget = match b.kind {
         ButtonKind::Secondary => egui::Button::new(&b.label),
         ButtonKind::Primary => {
-            egui::Button::new(RichText::new(&b.label).color(egui::Color32::WHITE)).fill(ACCENT)
+            egui::Button::new(RichText::new(&b.label).color(egui::Color32::WHITE)).fill(theme::accent_fill(ui))
         }
         ButtonKind::Danger => {
-            egui::Button::new(RichText::new(&b.label).color(egui::Color32::WHITE)).fill(ERROR)
+            egui::Button::new(RichText::new(&b.label).color(egui::Color32::WHITE)).fill(theme::error(ui))
         }
     };
     let response = ui.add_enabled(b.enabled, widget);

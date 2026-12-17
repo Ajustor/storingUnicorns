@@ -190,7 +190,6 @@ pub mod test_support {
 mod tests {
     use super::test_support::*;
     use super::*;
-    use crate::gui::ui_test::TestRun as _;
 
     const fn ks(m: Modifiers, k: Key) -> KeyboardShortcut {
         KeyboardShortcut::new(m, k)

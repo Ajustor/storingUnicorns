@@ -32,7 +32,7 @@ use super::sessions::{redis_db, Session, Sessions};
 use super::status::one_line;
 use super::tabs::documents::DocMode;
 use super::tabs::keys::{ttl_label, type_icon, type_label};
-use super::theme::{self, ERROR};
+use super::theme;
 use tree::{
     can_drop, conn_views, connection_id, flatten, folder_id, group_error, group_id, has_pk,
     inputs_key, key_group_id, schema_id, show_hidden_id, table_id, DragItem, Group, KeyRow, Row,
@@ -1164,7 +1164,7 @@ fn mongo_db_menu(ui: &mut egui::Ui, row: &SchemaRow, actions: &mut Vec<Action>) 
     );
     ui.separator();
     if ui
-        .button(RichText::new(format!("{} Supprimer la base…", icon::TRASH)).color(ERROR))
+        .button(RichText::new(format!("{} Supprimer la base…", icon::TRASH)).color(theme::error(ui)))
         .clicked()
     {
         actions.push(Action::DropDatabase { connection, db });
@@ -1238,7 +1238,7 @@ fn redis_db_menu(ui: &mut egui::Ui, row: &SchemaRow, actions: &mut Vec<Action>) 
         actions,
     );
     if ui
-        .button(RichText::new(format!("{} Vider la base…", icon::ERASER)).color(ERROR))
+        .button(RichText::new(format!("{} Vider la base…", icon::ERASER)).color(theme::error(ui)))
         .clicked()
     {
         actions.push(Action::FlushDb { connection, db });
@@ -1329,7 +1329,7 @@ fn collection_row(ui: &mut egui::Ui, t: &TableRef, open: bool, actions: &mut Vec
             actions,
         );
         if ui
-            .button(RichText::new(format!("{} Vider la collection…", icon::ERASER)).color(ERROR))
+            .button(RichText::new(format!("{} Vider la collection…", icon::ERASER)).color(theme::error(ui)))
             .clicked()
         {
             actions.push(Action::EmptyCollection {
@@ -1339,7 +1339,7 @@ fn collection_row(ui: &mut egui::Ui, t: &TableRef, open: bool, actions: &mut Vec
             ui.close();
         }
         if ui
-            .button(RichText::new(format!("{} Supprimer la collection…", icon::TRASH)).color(ERROR))
+            .button(RichText::new(format!("{} Supprimer la collection…", icon::TRASH)).color(theme::error(ui)))
             .clicked()
         {
             actions.push(Action::DropCollection {
@@ -1417,7 +1417,7 @@ fn key_row(
         );
         ui.separator();
         if ui
-            .button(RichText::new(format!("{} Supprimer", icon::TRASH)).color(ERROR))
+            .button(RichText::new(format!("{} Supprimer", icon::TRASH)).color(theme::error(ui)))
             .clicked()
         {
             actions.push(Action::DeleteKey {
@@ -1687,7 +1687,7 @@ fn table_row(ui: &mut egui::Ui, t: &TableRef, open: bool, actions: &mut Vec<Acti
             ui.close();
         }
         if ui
-            .button(RichText::new(format!("{} Vider la table…", icon::ERASER)).color(ERROR))
+            .button(RichText::new(format!("{} Vider la table…", icon::ERASER)).color(theme::error(ui)))
             .clicked()
         {
             actions.push(Action::Truncate {
@@ -1706,7 +1706,7 @@ fn table_row(ui: &mut egui::Ui, t: &TableRef, open: bool, actions: &mut Vec<Acti
 
 /// A (possibly multi-line) error on one small truncated line, full on hover.
 fn error_line(ui: &mut egui::Ui, e: &str) {
-    ui.add(Label::new(RichText::new(one_line(e)).color(ERROR).small()).truncate())
+    ui.add(Label::new(RichText::new(one_line(e)).color(theme::error(ui)).small()).truncate())
         .on_hover_text(e);
 }
 

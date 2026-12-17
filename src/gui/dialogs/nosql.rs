@@ -9,7 +9,7 @@ use crate::engine::nosql::redis::{self, KeyEdit, RedisType, RedisValue, StreamEn
 use crate::engine::nosql::Warning;
 use crate::gui::modal::{self, MessageKind, ModalButton, ModalResponse, ModalSize, ModalSpec};
 use crate::gui::tabs::keys::{parse_ttl, type_icon, type_label, TYPES};
-use crate::gui::theme::ERROR;
+use crate::gui::theme;
 use crate::gui::worker::nosql::NoSqlTask;
 
 /// A destructive task to confirm (drop a collection, a database, empty
@@ -32,7 +32,7 @@ impl ConfirmTask {
             |ui| {
                 ui.label(RichText::new(&self.connection).weak().small());
                 ui.add_space(4.0);
-                ui.label(RichText::new(&self.text).color(ERROR));
+                ui.label(RichText::new(&self.text).color(theme::error(ui)));
             },
             None,
             &[ModalButton::danger(self.button.clone(), ())],
@@ -49,7 +49,7 @@ pub fn warnings_ui(ui: &mut egui::Ui, warnings: &[Warning]) -> ModalResponse<()>
             ui.label("Ces commandes vont être exécutées :");
             ui.add_space(4.0);
             for w in warnings {
-                ui.label(RichText::new(format!("• {}", w.reason)).color(ERROR));
+                ui.label(RichText::new(format!("• {}", w.reason)).color(theme::error(ui)));
                 ui.label(
                     RichText::new(crate::gui::history_popup::preview(&w.unit, 160))
                         .monospace()

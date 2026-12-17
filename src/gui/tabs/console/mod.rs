@@ -16,7 +16,7 @@ use crate::engine::sql::format::format_sql;
 use crate::gui::editor::completion::{self, Completion, CompletionSource};
 use crate::gui::editor::{self, EditorContext};
 use crate::gui::shortcuts;
-use crate::gui::theme::{self, ACCENT, ERROR};
+use crate::gui::theme;
 use crate::gui::tx::{self, TxAction, TxView};
 
 use super::TabId;
@@ -529,7 +529,7 @@ impl ConsoleTab {
             }
             if cx.running {
                 if ui
-                    .button(RichText::new(format!("{} Annuler", icon::STOP)).color(ERROR))
+                    .button(RichText::new(format!("{} Annuler", icon::STOP)).color(theme::error(ui)))
                     .on_hover_text("Annuler l'exécution (Échap)")
                     .clicked()
                 {
@@ -596,7 +596,7 @@ impl ConsoleTab {
             self.editor_height += response.drag_delta().y;
         }
         let stroke = if response.hovered() || response.dragged() {
-            egui::Stroke::new(2.0, ACCENT)
+            egui::Stroke::new(2.0, theme::accent(ui))
         } else {
             ui.visuals().widgets.noninteractive.bg_stroke
         };

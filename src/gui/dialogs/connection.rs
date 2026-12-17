@@ -14,7 +14,7 @@ use crate::gui::app::App;
 use crate::gui::modal::{self, MessageKind, ModalButton, ModalResponse, ModalSize, ModalSpec};
 use crate::gui::popup;
 use crate::gui::sign_in;
-use crate::gui::theme::{self, CONNECTION_COLORS, ERROR};
+use crate::gui::theme::{self, CONNECTION_COLORS};
 
 const DB_TYPES: [DatabaseType; 7] = [
     DatabaseType::Postgres,
@@ -759,7 +759,7 @@ impl ConnectionForm {
                 ui.end_row();
                 if let Some(e) = &self.url_error {
                     ui.label("");
-                    ui.colored_label(ERROR, e);
+                    ui.colored_label(theme::error(ui), e);
                     ui.end_row();
                 }
 

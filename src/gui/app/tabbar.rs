@@ -11,7 +11,7 @@ use crate::gui::tabs::ddl::DdlAction;
 use crate::gui::tabs::documents::DocumentsContext;
 use crate::gui::tabs::keys::KeysContext;
 use crate::gui::tabs::TabKind;
-use crate::gui::theme::{self, ERROR};
+use crate::gui::theme;
 
 use super::App;
 
@@ -92,7 +92,7 @@ impl App {
         };
         if !self.sessions.open.contains_key(&connection) {
             ui.horizontal(|ui| {
-                ui.colored_label(ERROR, format!("{} Déconnecté", icon::PLUGS));
+                ui.colored_label(theme::error(ui), format!("{} Déconnecté", icon::PLUGS));
                 if self.sessions.connecting.contains(&connection) {
                     ui.spinner();
                 } else if ui.button("Reconnecter").clicked() {

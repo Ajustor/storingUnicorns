@@ -115,8 +115,7 @@ impl App {
     ) -> Self {
         let config = AppConfig::load().unwrap_or_default();
         let theme = ThemeChoice::from_config(config.theme.as_deref());
-        cc.egui_ctx.set_fonts(theme::fonts());
-        theme::apply(&cc.egui_ctx, theme);
+        theme::install(&cc.egui_ctx, theme);
 
         let ctx = cc.egui_ctx.clone();
         let worker = Worker::new(move || ctx.request_repaint());

@@ -8,7 +8,7 @@ use egui_phosphor::regular as icon;
 
 use crate::engine::nosql::mongo::{shell, CollectionRef, MongoIndex};
 use crate::gui::modal::{self, MessageKind, ModalButton, ModalResponse, ModalSize, ModalSpec};
-use crate::gui::theme::ERROR;
+use crate::gui::theme;
 use crate::gui::worker::RunId;
 
 /// What the dialog asks for.
@@ -189,7 +189,7 @@ impl IndexDialog {
                 });
             }
             Some(Err(e)) => {
-                ui.colored_label(ERROR, e);
+                ui.colored_label(theme::error(ui), e);
             }
             Some(Ok(list)) if list.is_empty() => {
                 ui.label(RichText::new("Aucun index").weak());
@@ -231,7 +231,7 @@ impl IndexDialog {
                             if ui
                                 .add_enabled(
                                     !primary && !self.busy,
-                                    egui::Button::new(RichText::new(icon::TRASH).color(ERROR)),
+                                    egui::Button::new(RichText::new(icon::TRASH).color(theme::error(ui))),
                                 )
                                 .on_hover_text("Supprimer l'index")
                                 .clicked()
@@ -246,8 +246,8 @@ impl IndexDialog {
         if let Some(name) = self.dropping.clone() {
             ui.add_space(6.0);
             ui.horizontal(|ui| {
-                ui.colored_label(ERROR, format!("Supprimer l'index « {name} » ?"));
-                if ui.button(RichText::new("Supprimer").color(ERROR)).clicked() {
+                ui.colored_label(theme::error(ui), format!("Supprimer l'index « {name} » ?"));
+                if ui.button(RichText::new("Supprimer").color(theme::error(ui))).clicked() {
                     answer = Some(IndexAnswer::Drop(name.clone()));
                 }
                 if ui.button("Garder").clicked() {

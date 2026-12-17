@@ -1,4 +1,5 @@
 use egui::{Color32, ThemePreference};
+use unicorns_ui::{Palette, Palettes};
 
 use crate::engine::sql::lexer::TokenKind;
 
@@ -44,10 +45,35 @@ impl ThemeChoice {
     }
 }
 
-/// Unicorn accent, shared by both themes.
-pub const ACCENT: Color32 = Color32::from_rgb(0xB3, 0x6B, 0xFF);
-pub const SUCCESS: Color32 = Color32::from_rgb(0x4C, 0xC3, 0x8A);
-pub const ERROR: Color32 = Color32::from_rgb(0xE5, 0x5C, 0x6C);
+impl ThemeChoice {
+    fn preference(self) -> ThemePreference {
+        match self {
+            Self::System => ThemePreference::System,
+            Self::Dark => ThemePreference::Dark,
+            Self::Light => ThemePreference::Light,
+        }
+    }
+}
+
+/// The accent as text and marks (pins, counts, the focused cell): the
+/// Unicorns apps' (`unicorns-ui`), readable on the panel.
+pub fn accent(ui: &egui::Ui) -> Color32 {
+    Palette::of(ui).accent_text
+}
+
+/// The accent as a fill under white text (the update chip): the
+/// gradient's purple, as the kit's primary buttons.
+pub fn accent_fill(ui: &egui::Ui) -> Color32 {
+    Palette::of(ui).gradient[1]
+}
+
+pub fn success(ui: &egui::Ui) -> Color32 {
+    Palette::of(ui).success
+}
+
+pub fn error(ui: &egui::Ui) -> Color32 {
+    Palette::of(ui).error
+}
 
 /// Default palette offered in the connection form (DataGrip-like).
 pub const CONNECTION_COLORS: [[u8; 3]; 7] = [
@@ -76,25 +102,21 @@ pub fn dot(ui: &mut egui::Ui, color: Color32) -> egui::Response {
     response
 }
 
-pub fn apply(ctx: &egui::Context, choice: ThemeChoice) {
-    ctx.set_theme(match choice {
-        ThemeChoice::System => ThemePreference::System,
-        ThemeChoice::Dark => ThemePreference::Dark,
-        ThemeChoice::Light => ThemePreference::Light,
-    });
-    for theme in [egui::Theme::Dark, egui::Theme::Light] {
-        ctx.style_mut_of(theme, |style| {
-            style.visuals.selection.bg_fill = ACCENT.linear_multiply(0.45);
-            style.visuals.selection.stroke.color = ACCENT;
-            style.visuals.hyperlink_color = ACCENT;
-            style.spacing.item_spacing = egui::vec2(8.0, 6.0);
-        });
-    }
+/// The look of the Unicorns apps, once at startup: their fonts (plus the
+/// system's symbols) and both themes' visuals, `choice` in use.
+pub fn install(ctx: &egui::Context, choice: ThemeChoice) {
+    unicorns_ui::install_with_fonts(ctx, &Palettes::family(), choice.preference(), fonts());
 }
 
+/// Switch to `choice` (the fonts stay).
+pub fn apply(ctx: &egui::Context, choice: ThemeChoice) {
+    unicorns_ui::install_visuals(ctx, &Palettes::family(), choice.preference());
+}
+
+/// The kit's fonts (the system's interface font, Phosphor's icons), then
+/// the system's symbols as the last fallback.
 pub fn fonts() -> egui::FontDefinitions {
-    let mut fonts = egui::FontDefinitions::default();
-    egui_phosphor::add_to_fonts(&mut fonts, egui_phosphor::Variant::Regular);
+    let mut fonts = unicorns_ui::fonts();
     add_symbol_fallback(&mut fonts);
     fonts
 }

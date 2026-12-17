@@ -7,7 +7,7 @@ use crate::updater::{UpdateEvent, UpdateState, Updater};
 
 use super::app::App;
 use super::dialogs::{update, Dialog};
-use super::theme::{self, ERROR, SUCCESS};
+use super::theme;
 use super::worker::OpId;
 
 /// The error shown when connection `name` is needed but not open.
@@ -134,7 +134,7 @@ pub fn update_banner(app: &mut App, ui: &mut egui::Ui) {
     egui::Panel::top("update").show(ui, |ui| {
         ui.horizontal(|ui| match &state {
             UpdateState::Available(info) => {
-                ui.label(RichText::new(icon::ARROW_CIRCLE_UP).color(theme::ACCENT));
+                ui.label(RichText::new(icon::ARROW_CIRCLE_UP).color(theme::accent(ui)));
                 ui.label(format!("La version {} est disponible.", info.version));
                 if ui.button("Voir la mise à jour").clicked() {
                     update::open(app);
@@ -144,7 +144,7 @@ pub fn update_banner(app: &mut App, ui: &mut egui::Ui) {
                 }
             }
             UpdateState::Ready(info) => {
-                ui.label(RichText::new(icon::CHECK_CIRCLE).color(SUCCESS));
+                ui.label(RichText::new(icon::CHECK_CIRCLE).color(theme::success(ui)));
                 ui.label(format!(
                     "La version {} est installée. Redémarrez pour l'utiliser.",
                     info.version
@@ -221,8 +221,8 @@ fn message(app: &App, ui: &mut egui::Ui) {
     } else {
         let color = match app.status.kind {
             StatusKind::Info => ui.visuals().text_color(),
-            StatusKind::Success => SUCCESS,
-            StatusKind::Error => ERROR,
+            StatusKind::Success => theme::success(ui),
+            StatusKind::Error => theme::error(ui),
         };
         one_line_label(ui, &app.status.text, color);
     }
@@ -291,7 +291,7 @@ fn version_row(ui: &mut egui::Ui, state: &UpdateState, current: &str) -> bool {
     match update_chip(state) {
         Some(UpdateChip::Button { label, hover }) => {
             let chip = egui::Button::new(RichText::new(label).color(egui::Color32::WHITE))
-                .fill(theme::ACCENT)
+                .fill(theme::accent_fill(ui))
                 .small();
             clicked |= ui.add(chip).on_hover_text(hover).clicked();
         }

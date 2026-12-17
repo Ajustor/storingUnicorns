@@ -11,7 +11,7 @@ use crate::engine::services::history::{History, HistoryEntry};
 use super::editor::HighlightCache;
 use super::modal::{self, ModalButton, ModalResponse, ModalSize, ModalSpec};
 use super::popup;
-use super::theme::ERROR;
+use super::theme;
 
 #[derive(Default)]
 pub struct HistoryPopup {
@@ -372,16 +372,16 @@ fn entry_row(
     if !e.ok {
         let mark = popup::one_line(
             ui,
-            RichText::new(icon::WARNING_CIRCLE).color(ERROR),
+            RichText::new(icon::WARNING_CIRCLE).color(theme::error(ui)),
             inner.width(),
             TextStyle::Body,
         );
         let w = mark.size().x + 4.0;
-        painter.galley(egui::pos2(x, inner.top()), mark, ERROR);
+        painter.galley(egui::pos2(x, inner.top()), mark, theme::error(ui));
         x += w;
     }
     let sql = RichText::new(text).monospace();
-    let sql = if e.ok { sql } else { sql.color(ERROR) };
+    let sql = if e.ok { sql } else { sql.color(theme::error(ui)) };
     let line = popup::one_line(ui, sql, inner.right() - x, TextStyle::Monospace);
     painter.galley(egui::pos2(x, inner.top()), line, color);
     let meta = RichText::new(meta_line(e, now)).small();
@@ -413,7 +413,7 @@ fn preview_pane(ui: &mut egui::Ui, cache: &mut HighlightCache, e: &HistoryEntry,
         if e.ok {
             ui.label(RichText::new(format!("{} OK", icon::CHECK_CIRCLE)).weak());
         } else {
-            ui.label(RichText::new(format!("{} Erreur", icon::WARNING_CIRCLE)).color(ERROR));
+            ui.label(RichText::new(format!("{} Erreur", icon::WARNING_CIRCLE)).color(theme::error(ui)));
         }
     });
     let text = preview_text(&e.sql);

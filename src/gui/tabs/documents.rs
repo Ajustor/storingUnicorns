@@ -15,7 +15,7 @@ use crate::gui::editor::completion::{self, Completion, CompletionSource, Scope};
 use crate::gui::grid::changes::RowRef;
 use crate::gui::grid::{self, GridAction, GridOptions, GridState};
 use crate::gui::status::one_line_label;
-use crate::gui::theme::ERROR;
+use crate::gui::theme;
 use crate::gui::worker::{Event, TabId};
 
 use super::data::{busy_hint, can_leave, page_count, Nav};
@@ -564,7 +564,7 @@ impl DocumentsTab {
             let text = format!("page {} / {total}", page + 1);
             match (&self.count_error, self.total) {
                 (Some(e), _) => {
-                    ui.colored_label(ERROR, format!("{text} {}", icon::WARNING))
+                    ui.colored_label(theme::error(ui), format!("{text} {}", icon::WARNING))
                         .on_hover_text(format!("Comptage impossible : {e}"));
                 }
                 (None, Some(t)) => {
@@ -704,7 +704,7 @@ impl DocumentsTab {
                     ui.end_row();
                     if let Some((_, e)) = self.bar_error.as_ref().filter(|(b, _)| *b == i) {
                         ui.label("");
-                        ui.colored_label(ERROR, e);
+                        ui.colored_label(theme::error(ui), e);
                         ui.end_row();
                     }
                 }
@@ -914,11 +914,11 @@ impl DocumentsTab {
 
 fn error_frame(ui: &mut egui::Ui, e: &str) {
     egui::Frame::new()
-        .fill(ERROR.gamma_multiply(0.18))
+        .fill(theme::error(ui).gamma_multiply(0.18))
         .inner_margin(egui::Margin::symmetric(8, 4))
         .show(ui, |ui| {
             ui.set_width(ui.available_width());
-            one_line_label(ui, &format!("{} {e}", icon::WARNING), ERROR);
+            one_line_label(ui, &format!("{} {e}", icon::WARNING), theme::error(ui));
         });
 }
 

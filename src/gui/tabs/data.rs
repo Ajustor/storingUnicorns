@@ -19,7 +19,7 @@ use crate::gui::fk::{self, ColumnLink};
 use crate::gui::grid::changes::{PendingEdits, RowRef};
 use crate::gui::grid::{self, GridAction, GridOptions, GridState};
 use crate::gui::status::one_line_label;
-use crate::gui::theme::ERROR;
+use crate::gui::theme;
 use crate::gui::tx::{self, TxAction, TxView};
 use crate::gui::worker::{Event, TabId};
 
@@ -424,11 +424,11 @@ impl DataTab {
         }
         if let Some(e) = &self.error {
             egui::Frame::new()
-                .fill(ERROR.gamma_multiply(0.18))
+                .fill(theme::error(ui).gamma_multiply(0.18))
                 .inner_margin(egui::Margin::symmetric(8, 4))
                 .show(ui, |ui| {
                     ui.set_width(ui.available_width());
-                    one_line_label(ui, &format!("{} {e}", icon::WARNING), ERROR);
+                    one_line_label(ui, &format!("{} {e}", icon::WARNING), theme::error(ui));
                 });
         }
         ui.separator();
@@ -530,7 +530,7 @@ impl DataTab {
             let text = format!("page {} / {total}", page + 1);
             match (&self.count_error, self.total) {
                 (Some(e), _) => {
-                    ui.colored_label(ERROR, format!("{text} {}", icon::WARNING))
+                    ui.colored_label(theme::error(ui), format!("{text} {}", icon::WARNING))
                         .on_hover_text(format!("Comptage impossible : {e}"));
                 }
                 (None, Some(t)) => {

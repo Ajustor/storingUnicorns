@@ -6,7 +6,7 @@ use egui_phosphor::regular as icon;
 
 use crate::engine::ops::tx::TxStatus;
 
-use super::theme::{ACCENT, ERROR, SUCCESS};
+use super::theme;
 
 /// What the controls show of a connection's transaction mode.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -84,10 +84,10 @@ pub fn controls(
     };
     let pending = status.open && status.statements > 0;
     if status.failed {
-        ui.label(RichText::new(format!("{} En échec", icon::WARNING)).color(ERROR))
+        ui.label(RichText::new(format!("{} En échec", icon::WARNING)).color(theme::error(ui)))
             .on_hover_text("Une instruction a échoué : seul Rollback est possible");
     } else if pending {
-        ui.label(RichText::new(format!("{} {}", icon::CIRCLE, status.statements)).color(ACCENT))
+        ui.label(RichText::new(format!("{} {}", icon::CIRCLE, status.statements)).color(theme::accent(ui)))
             .on_hover_text(format!(
                 "{} instruction(s) en attente de Commit",
                 status.statements
@@ -97,7 +97,7 @@ pub fn controls(
     if ui
         .add_enabled(
             can_end && !status.failed,
-            egui::Button::new(RichText::new(format!("{} Commit", icon::CHECK)).color(SUCCESS)),
+            egui::Button::new(RichText::new(format!("{} Commit", icon::CHECK)).color(theme::success(ui))),
         )
         .on_hover_text("Valider la transaction")
         .clicked()

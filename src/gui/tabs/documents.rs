@@ -669,7 +669,7 @@ impl DocumentsTab {
             .spacing([8.0, 4.0])
             .show(ui, |ui| {
                 for (i, (label, hint)) in BARS.iter().enumerate() {
-                    let id = egui::Id::new(("doc_bar", cx.tab, i));
+                    let id = egui::Id::unique(("doc_bar", cx.tab, i));
                     ui.label(RichText::new(*label).strong());
                     let text = &mut self.inputs[i];
                     let completion = &mut self.completions[i];
@@ -771,7 +771,7 @@ impl DocumentsTab {
         };
         let grid_action = grid::show(
             ui,
-            egui::Id::new(("doc_grid", cx.tab)),
+            egui::Id::unique(("doc_grid", cx.tab)),
             &mut self.grid,
             GridOptions {
                 result: &page.result,
@@ -803,7 +803,7 @@ impl DocumentsTab {
                 for (name, stage) in STAGES {
                     if ui.button(name).clicked() {
                         self.pipeline = add_stage(&self.pipeline, stage);
-                        ui.close_menu();
+                        ui.close();
                     }
                 }
             });
@@ -830,7 +830,7 @@ impl DocumentsTab {
                     .copy_text(aggregate_command(&self.coll, &self.pipeline));
             }
         });
-        let id = egui::Id::new(("doc_pipeline", cx.tab));
+        let id = egui::Id::unique(("doc_pipeline", cx.tab));
         let call = collection_call(&self.coll);
         let prefix = format!("{call}.aggregate(");
         let scope = NoSqlScope {
@@ -876,7 +876,7 @@ impl DocumentsTab {
                 ui.label(RichText::new(format!("{} Résultat en lecture seule", icon::LOCK)).weak());
                 let grid_action = grid::show(
                     ui,
-                    egui::Id::new(("doc_agg_grid", cx.tab)),
+                    egui::Id::unique(("doc_agg_grid", cx.tab)),
                     &mut self.agg_grid,
                     GridOptions {
                         result: &page.result,

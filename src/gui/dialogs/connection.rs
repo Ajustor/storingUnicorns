@@ -740,7 +740,7 @@ impl ConnectionForm {
                 ui.horizontal(|ui| {
                     let field = ui.add(
                         egui::TextEdit::singleline(&mut self.url)
-                            .id(egui::Id::new(URL_FIELD))
+                            .id(egui::Id::unique(URL_FIELD))
                             .hint_text("postgresql://user:pass@host:5432/db?sslmode=require"),
                     );
                     // Enter here fills the form, it doesn't save it.
@@ -1248,7 +1248,7 @@ impl ConnectionForm {
                         }
                     }
                     if chosen.is_some() {
-                        ui.close_menu();
+                        ui.close();
                     }
                 })
                 .response
@@ -1330,6 +1330,7 @@ impl ConnectionForm {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::gui::ui_test::TestRun as _;
     use crate::gui::modal::ButtonKind;
 
     fn existing() -> Vec<ConnectionConfig> {
@@ -2314,12 +2315,12 @@ mod tests {
                 focused: true,
                 ..Default::default()
             };
-            let _ = ctx.run(input, |ctx| {
+            let _ = ctx.run_test(input, |ctx| {
                 let modal =
-                    egui::Modal::new(egui::Id::new("dialog")).show(ctx, |ui| form.ui(ui, None));
+                    egui::Modal::new(egui::Id::unique("dialog")).show(ctx, |ui| form.ui(ui, None));
                 out.push(modal.inner);
                 if n == 0 && url_focus {
-                    ctx.memory_mut(|m| m.request_focus(egui::Id::new(URL_FIELD)));
+                    ctx.memory_mut(|m| m.request_focus(egui::Id::unique(URL_FIELD)));
                 }
             });
         }

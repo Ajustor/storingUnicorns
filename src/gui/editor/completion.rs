@@ -314,7 +314,7 @@ impl Completion {
             self.close();
             return;
         };
-        let cursor = char_to_byte(text, range.primary.ccursor.index);
+        let cursor = char_to_byte(text, range.primary.index.0);
         let typed_word_char = ui.input(|i| {
             i.events.iter().any(|e| {
                 matches!(e, egui::Event::Text(t)
@@ -331,7 +331,7 @@ impl Completion {
         if !self.open {
             return;
         }
-        let rect = out.galley.pos_from_cursor(&range.primary);
+        let rect = out.galley.pos_from_cursor(range.primary);
         let pos = out.galley_pos + rect.left_bottom().to_vec2();
         if let Some(i) = self.popup(ui, id, pos) {
             self.selected = i;
@@ -347,7 +347,7 @@ impl Completion {
         let font = egui::TextStyle::Monospace.resolve(ui.style());
         let small = egui::TextStyle::Small.resolve(ui.style());
         let text_width = |s: &str, f: &egui::FontId| {
-            ui.fonts(|fonts| {
+            ui.ctx().fonts_mut(|fonts| {
                 fonts
                     .layout_no_wrap(s.to_string(), f.clone(), egui::Color32::WHITE)
                     .size()
@@ -367,7 +367,7 @@ impl Completion {
                 text_width(&s.label, &font) + detail
             })
             .fold(0.0, f32::max);
-        let max = ui.ctx().screen_rect().width() * MAX_WIDTH_SHARE;
+        let max = ui.ctx().content_rect().width() * MAX_WIDTH_SHARE;
         let width = popup_width(widest + 2.0 * pad, max);
         let row_height = font.size.max(ui.spacing().interact_size.y);
         let mut clicked = None;

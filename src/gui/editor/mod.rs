@@ -4,10 +4,8 @@
 
 pub mod completion;
 
-use std::sync::{Arc, Weak};
+use std::sync::Arc;
 
-use egui::epaint::mutex::Mutex;
-use egui::epaint::TextureAtlas;
 use egui::text::{CCursor, CCursorRange, LayoutJob, LayoutSection};
 use egui::{FontId, Galley, TextFormat};
 
@@ -66,16 +64,15 @@ pub fn highlight_job(text: &str, known_columns: &[String], dark: bool, size: f32
         covered = range.end;
         let color = kind_color(kind, dark);
         match job.sections.last_mut() {
-            Some(last) if last.format.color == color => last.byte_range.end = range.end,
-            _ => job.sections.push(LayoutSection {
-                leading_space: 0.0,
-                byte_range: range,
-                format: TextFormat {
+            Some(last) if last.format.color == color => last.byte_range.end = range.end.into(),
+            _ => job.sections.push(LayoutSection::new(
+                range.start.into()..range.end.into(),
+                TextFormat {
                     font_id: font.clone(),
                     color,
                     ..Default::default()
                 },
-            }),
+            )),
         }
     }
     if covered != text.len() {
@@ -89,10 +86,10 @@ pub fn highlight_job(text: &str, known_columns: &[String], dark: bool, size: f32
 /// a focused `TextEdit` repaints for every cursor blink and mouse move.
 #[derive(Clone, Default)]
 pub struct HighlightCache {
+    /// Hash of the inputs, the font atlas' size and the scale included: the
+    /// atlas is rebuilt (and the glyphs move) when it fills up or the scale
+    /// changes.
     key: u64,
-    /// Font atlas the galley was laid out with: it is rebuilt (and the
-    /// glyphs move) when it fills up or the scale changes.
-    atlas: Weak<Mutex<TextureAtlas>>,
     galley: Option<Arc<Galley>>,
 }
 
@@ -107,25 +104,26 @@ impl HighlightCache {
     ) -> Arc<Galley> {
         let dark = ui.visuals().dark_mode;
         let size = egui::TextStyle::Monospace.resolve(ui.style()).size;
+        let atlas = ui.ctx().fonts(|f| f.font_image_resolution());
         let key = egui::util::hash((
             text,
             known_columns,
             dark,
             size.to_bits(),
             wrap_width.to_bits(),
+            atlas,
+            ui.ctx().pixels_per_point().to_bits(),
         ));
-        let atlas = ui.fonts(|f| f.texture_atlas());
         if let Some(galley) = &self.galley {
-            if self.key == key && Weak::ptr_eq(&self.atlas, &Arc::downgrade(&atlas)) {
+            if self.key == key {
                 return galley.clone();
             }
         }
         let mut job = highlight_job(text, known_columns, dark, size);
         job.wrap.max_width = wrap_width;
-        let galley = ui.fonts(|f| f.layout_job(job));
+        let galley = ui.ctx().fonts_mut(|f| f.layout_job(job));
         *self = Self {
             key,
-            atlas: Arc::downgrade(&atlas),
             galley: Some(galley.clone()),
         };
         galley
@@ -148,8 +146,8 @@ pub fn cursor_and_selection(
     text: &str,
 ) -> Option<(usize, Option<(usize, usize)>)> {
     let range = egui::TextEdit::load_state(ctx, id)?.cursor.char_range()?;
-    let cursor = char_to_byte(text, range.primary.index);
-    let (a, b) = (range.primary.index, range.secondary.index);
+    let cursor = char_to_byte(text, range.primary.index.0);
+    let (a, b) = (range.primary.index.0, range.secondary.index.0);
     let selection = (a != b).then(|| (char_to_byte(text, a.min(b)), char_to_byte(text, a.max(b))));
     Some((cursor, selection))
 }
@@ -220,29 +218,29 @@ fn page_keys(ui: &egui::Ui, output: &egui::text_edit::TextEditOutput, id: egui::
     let row_height = galley
         .rows
         .first()
-        .map_or(16.0, |r| r.rect.height())
+        .map_or(16.0, |r| r.rect().height())
         .max(1.0);
     let rows = ((ui.clip_rect().height() / row_height) as usize)
         .saturating_sub(1)
         .max(1);
     let mut cursor = range.primary;
+    let mut h_pos = None;
     for _ in 0..rows {
-        cursor = if down {
-            galley.cursor_down_one_row(&cursor)
+        (cursor, h_pos) = if down {
+            galley.cursor_down_one_row(&cursor, h_pos)
         } else {
-            galley.cursor_up_one_row(&cursor)
+            galley.cursor_up_one_row(&cursor, h_pos)
         };
     }
     let secondary = if shift { range.secondary } else { cursor };
-    state
-        .cursor
-        .set_range(Some(egui::text_selection::CursorRange {
-            primary: cursor,
-            secondary,
-        }));
+    state.cursor.set_char_range(Some(CCursorRange {
+        primary: cursor,
+        secondary,
+        h_pos,
+    }));
     state.store(ui.ctx(), id);
     let rect = galley
-        .pos_from_cursor(&cursor)
+        .pos_from_cursor(cursor)
         .translate(output.galley_pos.to_vec2())
         .expand(row_height);
     ui.scroll_to_rect(rect, None);
@@ -261,8 +259,8 @@ pub fn show(
     let columns = cx.known_columns;
     let cache_id = id.with("highlight");
     let mut cache: HighlightCache = ui.data(|d| d.get_temp(cache_id)).unwrap_or_default();
-    let mut layouter = |ui: &egui::Ui, text: &str, wrap_width: f32| -> Arc<Galley> {
-        cache.layout(ui, text, columns, wrap_width)
+    let mut layouter = |ui: &egui::Ui, text: &dyn egui::TextBuffer, wrap_width: f32| -> Arc<Galley> {
+        cache.layout(ui, text.as_str(), columns, wrap_width)
     };
     let len = text.len();
     // Navigation keys go to the popup while it is open.
@@ -298,6 +296,7 @@ pub fn show(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::gui::ui_test::TestRun as _;
 
     #[test]
     fn char_to_byte_offsets() {
@@ -318,8 +317,8 @@ mod tests {
         assert!(job.sections.len() > 5);
         let mut end = 0;
         for s in &job.sections {
-            assert_eq!(s.byte_range.start, end);
-            end = s.byte_range.end;
+            assert_eq!(s.byte_range.start.0, end);
+            end = s.byte_range.end.0;
         }
         assert_eq!(end, text.len());
     }
@@ -345,7 +344,7 @@ mod tests {
                 )
             })
             .collect();
-        let id = egui::Id::new("editor");
+        let id = egui::Id::unique("editor");
         let mut completion = Completion::default();
         let mut d = Driver::new();
         let mut frame = |d: &mut Driver, events: Vec<Event>| {
@@ -420,9 +419,11 @@ mod tests {
         .into_iter()
         .chain([("SELECT b", &["b".to_string()][..])])
         {
-            let _ = ctx.run(egui::RawInput::default(), |ctx| {
-                egui::CentralPanel::default().show(ctx, |ui| {
-                    galleys.push(cache.layout(ui, text, cols, 100.0));
+            let _ = ctx.run_test(egui::RawInput::default(), |ctx| {
+                ctx.root_ui(|root| {
+                    egui::CentralPanel::default().show(root, |ui| {
+                        galleys.push(cache.layout(ui, text, cols, 100.0));
+                    });
                 });
             });
         }
@@ -472,7 +473,7 @@ mod tests {
         let ctx = egui::Context::default();
         let cols = vec!["id".to_string(), "name".to_string()];
         let mut completion = Completion::default();
-        let id = egui::Id::new("bench_editor");
+        let id = egui::Id::unique("bench_editor");
         let mut frame = || {
             let input = egui::RawInput {
                 screen_rect: Some(egui::Rect::from_min_size(
@@ -481,21 +482,23 @@ mod tests {
                 )),
                 ..Default::default()
             };
-            let out = ctx.run(input, |ctx| {
-                egui::CentralPanel::default().show(ctx, |ui| {
-                    egui::ScrollArea::vertical().show(ui, |ui| {
-                        show(
-                            ui,
-                            &mut text,
-                            id,
-                            400.0,
-                            &mut completion,
-                            EditorContext {
-                                known_columns: &cols,
-                                source: &completion::NoSource,
-                                nosql: None,
-                            },
-                        )
+            let out = ctx.run_test(input, |ctx| {
+                ctx.root_ui(|root| {
+                    egui::CentralPanel::default().show(root, |ui| {
+                        egui::ScrollArea::vertical().show(ui, |ui| {
+                            show(
+                                ui,
+                                &mut text,
+                                id,
+                                400.0,
+                                &mut completion,
+                                EditorContext {
+                                    known_columns: &cols,
+                                    source: &completion::NoSource,
+                                    nosql: None,
+                                },
+                            )
+                        });
                     });
                 });
             });

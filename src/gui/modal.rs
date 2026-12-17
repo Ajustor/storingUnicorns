@@ -183,9 +183,9 @@ pub fn show<T: Clone>(
     message: Option<(MessageKind, &str)>,
     buttons: &[ModalButton<T>],
 ) -> ModalResponse<T> {
-    let screen = ui.ctx().screen_rect();
+    let screen = ui.ctx().content_rect();
     ui.set_width(spec.size.width(screen.width()));
-    let popup_before = ui.memory(|m| m.any_popup_open());
+    let popup_before = egui::Popup::is_any_open(ui.ctx());
     let fresh = first_frame(ui, spec.title);
     let mut answer = ModalResponse::None;
 
@@ -272,7 +272,8 @@ pub fn show<T: Clone>(
         )
     });
     release_focus_behind(ui);
-    let (focused, popup_after) = ui.memory(|m| (m.focused().is_some(), m.any_popup_open()));
+    let focused = ui.memory(|m| m.focused().is_some());
+    let popup_after = egui::Popup::is_any_open(ui.ctx());
     let popup_open = popup_before || popup_after;
     match key_outcome(
         Keys {
@@ -299,7 +300,7 @@ pub fn show<T: Clone>(
 /// Whether this is the first frame the modal titled `title` is drawn:
 /// it was not drawn on the previous pass.
 fn first_frame(ui: &egui::Ui, title: &str) -> bool {
-    let id = egui::Id::new(ui.layer_id()).with("modal-pass").with(title);
+    let id = egui::Id::unique(ui.layer_id()).with("modal-pass").with(title);
     let pass = ui.ctx().cumulative_pass_nr();
     let last: Option<u64> = ui.data_mut(|d| {
         let last = d.get_temp(id);
@@ -457,6 +458,7 @@ fn key_outcome(keys: Keys, primary: Option<usize>) -> KeyOutcome {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::gui::ui_test::TestRun as _;
 
     #[test]
     fn width_follows_the_role_within_the_window() {
@@ -498,8 +500,8 @@ mod tests {
                     )),
                     ..Default::default()
                 };
-                let _ = ctx.run(input, |ctx| {
-                    let modal = egui::Modal::new(egui::Id::new("t")).show(ctx, |ui| {
+                let _ = ctx.run_test(input, |ctx| {
+                    let modal = egui::Modal::new(egui::Id::unique("t")).show(ctx, |ui| {
                         let _ = show(
                             ui,
                             ModalSpec::new("Titre", ModalSize::Large),
@@ -536,30 +538,32 @@ mod tests {
             focused: true,
             ..Default::default()
         };
-        let _ = ctx.run(input, f);
+        let _ = ctx.run_test(input, f);
     }
 
     #[test]
     fn egui_the_enter_that_opens_a_modal_does_not_press_its_button() {
         let ctx = egui::Context::default();
-        let field = egui::Id::new("where");
+        let field = egui::Id::unique("where");
         let mut text = "id > 100".to_string();
         let mut open = false;
         let mut answers = vec![];
         for events in [vec![], vec![key(Key::Enter)], vec![key(Key::Enter)]] {
             frame(&ctx, events, |ctx| {
-                egui::CentralPanel::default().show(ctx, |ui| {
-                    let r = ui.add(egui::TextEdit::singleline(&mut text).id(field));
-                    if !open && !r.lost_focus() {
-                        r.request_focus();
-                    }
-                    // Like a data tab: Enter in the field asks to confirm.
-                    if r.lost_focus() && ui.input(|i| i.key_pressed(Key::Enter)) {
-                        open = true;
-                    }
+                ctx.root_ui(|root| {
+                    egui::CentralPanel::default().show(root, |ui| {
+                        let r = ui.add(egui::TextEdit::singleline(&mut text).id(field));
+                        if !open && !r.lost_focus() {
+                            r.request_focus();
+                        }
+                        // Like a data tab: Enter in the field asks to confirm.
+                        if r.lost_focus() && ui.input(|i| i.key_pressed(Key::Enter)) {
+                            open = true;
+                        }
+                    });
                 });
                 if open {
-                    let modal = egui::Modal::new(egui::Id::new("dialog")).show(ctx, |ui| {
+                    let modal = egui::Modal::new(egui::Id::unique("dialog")).show(ctx, |ui| {
                         show(
                             ui,
                             ModalSpec::new("T", ModalSize::Small),
@@ -582,7 +586,7 @@ mod tests {
     #[test]
     fn egui_a_modal_takes_the_focus_from_the_widgets_behind_it() {
         let ctx = egui::Context::default();
-        let console = egui::Id::new("console");
+        let console = egui::Id::unique("console");
         let mut text = String::from("select 1");
         let mut answers = vec![];
         for (n, events) in [vec![], vec![], vec![key(Key::Enter)]]
@@ -590,14 +594,16 @@ mod tests {
             .enumerate()
         {
             frame(&ctx, events, |ctx| {
-                egui::CentralPanel::default().show(ctx, |ui| {
-                    let r = ui.add(egui::TextEdit::multiline(&mut text).id(console));
-                    if n == 0 {
-                        r.request_focus();
-                    }
+                ctx.root_ui(|root| {
+                    egui::CentralPanel::default().show(root, |ui| {
+                        let r = ui.add(egui::TextEdit::multiline(&mut text).id(console));
+                        if n == 0 {
+                            r.request_focus();
+                        }
+                    });
                 });
                 if n > 0 {
-                    let modal = egui::Modal::new(egui::Id::new("dialog")).show(ctx, |ui| {
+                    let modal = egui::Modal::new(egui::Id::unique("dialog")).show(ctx, |ui| {
                         show(
                             ui,
                             ModalSpec::new("T", ModalSize::Small),
@@ -766,8 +772,8 @@ mod tests {
                 focused: true,
                 ..Default::default()
             };
-            let _ = ctx.run(input, |ctx| {
-                let modal = egui::Modal::new(egui::Id::new("t")).show(ctx, |ui| {
+            let _ = ctx.run_test(input, |ctx| {
+                let modal = egui::Modal::new(egui::Id::unique("t")).show(ctx, |ui| {
                     show(
                         ui,
                         ModalSpec::new("Titre", ModalSize::Small),
@@ -812,8 +818,8 @@ mod tests {
             ..Default::default()
         };
         let mut closes = None;
-        let _ = ctx.run(input, |ctx| {
-            let modal = egui::Modal::new(egui::Id::new("t")).show(ctx, |ui| {
+        let _ = ctx.run_test(input, |ctx| {
+            let modal = egui::Modal::new(egui::Id::unique("t")).show(ctx, |ui| {
                 show(
                     ui,
                     ModalSpec::new("T", ModalSize::Small),
@@ -854,10 +860,10 @@ mod tests {
 
     #[test]
     fn egui_an_open_popup_owns_enter_and_escape() {
-        let popup = egui::Id::new("combo");
+        let popup = egui::Id::unique("combo");
         for k in [Key::Enter, Key::Escape] {
             let r = run(vec![vec![], vec![key(k)]], &buttons(), |ui, _| {
-                ui.memory_mut(|m| m.open_popup(popup));
+                egui::Popup::open_id(ui.ctx(), popup);
             });
             assert_eq!(r[1], ModalResponse::None, "{k:?}");
         }

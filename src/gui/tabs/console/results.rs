@@ -249,6 +249,7 @@ mod tests {
     use chrono::Local;
 
     use super::*;
+    use crate::gui::ui_test::TestRun as _;
     use crate::gui::tabs::console::LogLine;
 
     /// "Sortie" with 2 000 lines, idle frames.
@@ -274,9 +275,11 @@ mod tests {
                 )),
                 ..Default::default()
             };
-            let out = ctx.run(input, |ctx| {
-                egui::CentralPanel::default().show(ctx, |ui| {
-                    std::hint::black_box(c.log_view(ui, egui::Id::new("bench")));
+            let out = ctx.run_test(input, |ctx| {
+                ctx.root_ui(|root| {
+                    egui::CentralPanel::default().show(root, |ui| {
+                        std::hint::black_box(c.log_view(ui, egui::Id::unique("bench")));
+                    });
                 });
             });
             std::hint::black_box(ctx.tessellate(out.shapes, out.pixels_per_point));

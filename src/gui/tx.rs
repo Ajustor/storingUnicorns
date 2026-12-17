@@ -34,7 +34,11 @@ pub enum TxAction {
 
 /// Mode selector, then in manual mode the pending statements and the Commit
 /// and Rollback buttons.
-pub fn controls(ui: &mut egui::Ui, id: impl std::hash::Hash, view: TxView) -> Option<TxAction> {
+pub fn controls(
+    ui: &mut egui::Ui,
+    id: impl std::hash::Hash + std::fmt::Debug,
+    view: TxView,
+) -> Option<TxAction> {
     if view == TxView::Off {
         return None;
     }

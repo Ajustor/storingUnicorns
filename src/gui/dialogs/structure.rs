@@ -559,6 +559,7 @@ fn links_sections(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::gui::ui_test::TestRun as _;
     use crate::gui::modal::ButtonKind;
 
     #[test]
@@ -697,12 +698,12 @@ mod tests {
                 events,
                 ..Default::default()
             };
-            let _ = ctx.run(input, |ctx| {
+            let _ = ctx.run_test(input, |ctx| {
                 let content = Content::Columns {
                     details: &details,
                     sqlite: false,
                 };
-                last = egui::Modal::new(egui::Id::new("dialog"))
+                last = egui::Modal::new(egui::Id::unique("dialog"))
                     .show(ctx, |ui| draw(ui, d, content))
                     .inner;
             });

@@ -213,7 +213,7 @@ impl HistoryPopup {
     /// Search field, list and preview; true when Enter or a double-click
     /// asks to insert the selected entry.
     fn body(&mut self, ui: &mut egui::Ui, history: &History) -> bool {
-        let screen = ui.ctx().screen_rect();
+        let screen = ui.ctx().content_rect();
         let width = ui.available_width();
         let search = ui.add(
             egui::TextEdit::singleline(&mut self.search)
@@ -612,7 +612,10 @@ mod tests {
         let (_dir, history, _) = three();
         let mut popup = HistoryPopup::new("introuvable".into());
         let mut d = Driver::new();
-        d.modal(vec![], |ui| popup.ui(ui, &history));
+        // The first frame only sizes the modal.
+        for _ in 0..2 {
+            d.modal(vec![], |ui| popup.ui(ui, &history));
+        }
         for label in ["Insérer", "Copier"] {
             assert!(!d.button(label).expect(label).enabled, "{label}");
         }

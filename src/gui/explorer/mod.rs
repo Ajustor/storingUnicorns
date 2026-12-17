@@ -367,9 +367,13 @@ fn dragging_ui(
         DragItem::Folder(path) => format!("{} {}", icon::FOLDER, folders::name(path)),
     };
     ui.ctx().set_cursor_icon(egui::CursorIcon::Grabbing);
-    egui::show_tooltip_at_pointer(ui.ctx(), ui.layer_id(), Id::new("explorer_drag"), |ui| {
-        ui.add(Label::new(text).extend())
-    });
+    egui::Tooltip::always_open(
+        ui.ctx().clone(),
+        ui.layer_id(),
+        Id::unique("explorer_drag"),
+        egui::PopupAnchor::Pointer,
+    )
+    .show(|ui| ui.add(Label::new(text).extend()));
     if !can_drop(item, "", |name| folder_of(connections, name)) {
         return;
     }
@@ -975,7 +979,7 @@ fn toggle(ui: &mut egui::Ui, open: bool) -> Response {
     ui.spacing_mut().item_spacing.x = 0.0; // the arrow uses the full indent width
     let size = egui::vec2(ui.spacing().indent, ui.spacing().icon_width);
     let (_, rect) = ui.allocate_space(size);
-    let response = ui.interact(rect, ui.id().with("toggle"), Sense::click());
+    let response = ui.interact(rect, ui.scope_id().with("toggle"), Sense::click());
     // Same small icon as egui's collapsing headers.
     let (mut icon, _) = ui.spacing().icon_rectangles(rect);
     icon.set_center(egui::pos2(rect.left() + size.x / 2.0, rect.center().y));
@@ -1033,7 +1037,7 @@ fn folder_row(ui: &mut egui::Ui, path: &str, count: usize, open: bool, actions: 
         for (glyph, text, action) in items {
             if ui.button(format!("{glyph} {text}")).clicked() {
                 actions.push(action);
-                ui.close_menu();
+                ui.close();
             }
         }
         ui.separator();
@@ -1043,7 +1047,7 @@ fn folder_row(ui: &mut egui::Ui, path: &str, count: usize, open: bool, actions: 
             .clicked()
         {
             actions.push(Action::DeleteFolder(path.into()));
-            ui.close_menu();
+            ui.close();
         }
     });
 }
@@ -1124,7 +1128,7 @@ fn schema_row(ui: &mut egui::Ui, row: &SchemaRow, actions: &mut Vec<Action>) {
         };
         if ui.button(format!("{glyph} {text}")).clicked() {
             actions.push(set_hidden(!row.hidden));
-            ui.close_menu();
+            ui.close();
         }
     });
 }
@@ -1133,7 +1137,7 @@ fn schema_row(ui: &mut egui::Ui, row: &SchemaRow, actions: &mut Vec<Action>) {
 fn menu_item(ui: &mut egui::Ui, text: String, action: Action, actions: &mut Vec<Action>) {
     if ui.button(text).clicked() {
         actions.push(action);
-        ui.close_menu();
+        ui.close();
     }
 }
 
@@ -1164,7 +1168,7 @@ fn mongo_db_menu(ui: &mut egui::Ui, row: &SchemaRow, actions: &mut Vec<Action>) 
         .clicked()
     {
         actions.push(Action::DropDatabase { connection, db });
-        ui.close_menu();
+        ui.close();
     }
     ui.separator();
 }
@@ -1238,7 +1242,7 @@ fn redis_db_menu(ui: &mut egui::Ui, row: &SchemaRow, actions: &mut Vec<Action>) 
         .clicked()
     {
         actions.push(Action::FlushDb { connection, db });
-        ui.close_menu();
+        ui.close();
     }
     ui.separator();
 }
@@ -1332,7 +1336,7 @@ fn collection_row(ui: &mut egui::Ui, t: &TableRef, open: bool, actions: &mut Vec
                 connection: connection.clone(),
                 coll: coll.clone(),
             });
-            ui.close_menu();
+            ui.close();
         }
         if ui
             .button(RichText::new(format!("{} Supprimer la collection…", icon::TRASH)).color(ERROR))
@@ -1342,7 +1346,7 @@ fn collection_row(ui: &mut egui::Ui, t: &TableRef, open: bool, actions: &mut Vec
                 connection: connection.clone(),
                 coll: coll.clone(),
             });
-            ui.close_menu();
+            ui.close();
         }
         ui.separator();
         menu_item(
@@ -1421,7 +1425,7 @@ fn key_row(
                 db: db.index,
                 key: key.clone(),
             });
-            ui.close_menu();
+            ui.close();
         }
     });
 }
@@ -1461,14 +1465,14 @@ fn move_menu(ui: &mut egui::Ui, cx: &Cx, name: &str, actions: &mut Vec<Action>) 
         .clicked()
     {
         actions.push(Action::MoveToNewFolder(name.to_string()));
-        ui.close_menu();
+        ui.close();
     }
     if let Some(folder) = target {
         actions.push(Action::MoveConnection {
             name: name.to_string(),
             folder,
         });
-        ui.close_menu();
+        ui.close();
     }
 }
 
@@ -1508,18 +1512,18 @@ fn connection_row(
                     connection: name.clone(),
                     query: String::new(),
                 });
-                ui.close_menu();
+                ui.close();
             }
             if ui
                 .button(format!("{} Rafraîchir", icon::ARROW_CLOCKWISE))
                 .clicked()
             {
                 actions.push(Action::Refresh(name.clone()));
-                ui.close_menu();
+                ui.close();
             }
             if ui.button(format!("{} Déconnecter", icon::PLUGS)).clicked() {
                 actions.push(Action::Disconnect(name.clone()));
-                ui.close_menu();
+                ui.close();
             }
         } else if ui
             .add_enabled(
@@ -1529,7 +1533,7 @@ fn connection_row(
             .clicked()
         {
             actions.push(Action::Connect(name.clone()));
-            ui.close_menu();
+            ui.close();
         }
         let hidden = config.hidden_schemas.len();
         if hidden > 0 {
@@ -1537,7 +1541,7 @@ fn connection_row(
             let text = format!("Afficher les schémas masqués ({hidden})");
             if ui.checkbox(&mut show, text).clicked() {
                 actions.push(Action::SetOpen(show_hidden_id(name), show));
-                ui.close_menu();
+                ui.close();
             }
         }
         ui.separator();
@@ -1546,7 +1550,7 @@ fn connection_row(
             .clicked()
         {
             actions.push(Action::Edit(name.clone()));
-            ui.close_menu();
+            ui.close();
         }
         ui.menu_button(format!("{} Déplacer vers…", icon::FOLDER_SIMPLE), |ui| {
             move_menu(ui, cx, name, actions)
@@ -1558,7 +1562,7 @@ fn connection_row(
                 .clicked()
         {
             actions.push(Action::ForgetSignIn(name.clone()));
-            ui.close_menu();
+            ui.close();
         }
         if ui
             .add_enabled(
@@ -1569,7 +1573,7 @@ fn connection_row(
             .clicked()
         {
             actions.push(Action::Delete(name.clone()));
-            ui.close_menu();
+            ui.close();
         }
         if session.is_some() {
             ui.separator();
@@ -1594,7 +1598,7 @@ fn connection_row(
                         kind,
                         only: None,
                     });
-                    ui.close_menu();
+                    ui.close();
                 }
             }
         }
@@ -1635,7 +1639,7 @@ fn table_row(ui: &mut egui::Ui, t: &TableRef, open: bool, actions: &mut Vec<Acti
             .clicked()
         {
             actions.push(open_data());
-            ui.close_menu();
+            ui.close();
         }
         if ui
             .button(format!("{} Nouvelle console", icon::TERMINAL_WINDOW))
@@ -1645,7 +1649,7 @@ fn table_row(ui: &mut egui::Ui, t: &TableRef, open: bool, actions: &mut Vec<Acti
                 connection: connection.clone(),
                 query: format!("SELECT * FROM {}", t.key()),
             });
-            ui.close_menu();
+            ui.close();
         }
         if ui.button(format!("{} DDL", icon::CODE)).clicked() {
             actions.push(Action::Ddl {
@@ -1653,7 +1657,7 @@ fn table_row(ui: &mut egui::Ui, t: &TableRef, open: bool, actions: &mut Vec<Acti
                 table: t.key(),
                 title: table.to_string(),
             });
-            ui.close_menu();
+            ui.close();
         }
         if ui.button(format!("{} Structure…", icon::COLUMNS)).clicked() {
             actions.push(Action::Structure {
@@ -1661,7 +1665,7 @@ fn table_row(ui: &mut egui::Ui, t: &TableRef, open: bool, actions: &mut Vec<Acti
                 table: t.key(),
                 title: table.to_string(),
             });
-            ui.close_menu();
+            ui.close();
         }
         ui.separator();
         if ui.button(format!("{} Exporter…", icon::EXPORT)).clicked() {
@@ -1670,7 +1674,7 @@ fn table_row(ui: &mut egui::Ui, t: &TableRef, open: bool, actions: &mut Vec<Acti
                 kind: BatchKind::Export,
                 only: Some((schema.to_string(), table.to_string())),
             });
-            ui.close_menu();
+            ui.close();
         }
         if ui
             .button(format!("{} Importer un CSV…", icon::DOWNLOAD_SIMPLE))
@@ -1680,7 +1684,7 @@ fn table_row(ui: &mut egui::Ui, t: &TableRef, open: bool, actions: &mut Vec<Acti
                 connection: connection.clone(),
                 table: t.key(),
             });
-            ui.close_menu();
+            ui.close();
         }
         if ui
             .button(RichText::new(format!("{} Vider la table…", icon::ERASER)).color(ERROR))
@@ -1690,12 +1694,12 @@ fn table_row(ui: &mut egui::Ui, t: &TableRef, open: bool, actions: &mut Vec<Acti
                 connection: connection.clone(),
                 table: t.key(),
             });
-            ui.close_menu();
+            ui.close();
         }
         ui.separator();
         if ui.button(format!("{} Copier le nom", icon::COPY)).clicked() {
             actions.push(Action::Copy(t.key()));
-            ui.close_menu();
+            ui.close();
         }
     });
 }
@@ -1778,6 +1782,7 @@ fn item_row(ui: &mut egui::Ui, d: &TableDetails, group: Group, index: usize, mon
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::gui::ui_test::TestRun as _;
     use crate::engine::models::SchemaInfo;
 
     #[test]
@@ -1872,17 +1877,19 @@ mod tests {
                 events,
                 ..Default::default()
             };
-            let out = ctx.run(input, |ctx| {
-                egui::CentralPanel::default().show(ctx, |ui| {
-                    let mut actions = Vec::new();
-                    tree_ui(
-                        ui,
-                        &mut tree.borrow_mut(),
-                        filter,
-                        &config,
-                        &sessions,
-                        &mut actions,
-                    );
+            let out = ctx.run_test(input, |ctx| {
+                ctx.root_ui(|root| {
+                    egui::CentralPanel::default().show(root, |ui| {
+                        let mut actions = Vec::new();
+                        tree_ui(
+                            ui,
+                            &mut tree.borrow_mut(),
+                            filter,
+                            &config,
+                            &sessions,
+                            &mut actions,
+                        );
+                    });
                 });
             });
             std::hint::black_box(ctx.tessellate(out.shapes, out.pixels_per_point));
@@ -1913,6 +1920,8 @@ mod tests {
                         egui::Event::MouseWheel {
                             unit: egui::MouseWheelUnit::Point,
                             delta: egui::vec2(0.0, dy),
+                            phase: egui::TouchPhase::Move,
+                            source: egui::MouseWheelSource::Unknown,
                             modifiers: egui::Modifiers::NONE,
                         },
                     ],

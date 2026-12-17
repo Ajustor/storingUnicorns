@@ -562,7 +562,7 @@ pub fn show(
                                         Some((er, ec, text)) if *er == r && *ec == c => {
                                             let mut out = egui::TextEdit::singleline(text)
                                                 .id(edit_id)
-                                                .frame(false)
+                                                .frame(egui::Frame::NONE)
                                                 .lock_focus(true)
                                                 .margin(egui::vec2(2.0, 0.0))
                                                 .desired_width(f32::INFINITY)
@@ -875,7 +875,7 @@ fn context_menu(ui: &mut egui::Ui, m: &MenuCell, action: &mut Option<CellAction>
     let mut item = |ui: &mut egui::Ui, label: String, a: CellAction| {
         if ui.button(label).clicked() {
             *action = Some(a);
-            ui.close_menu();
+            ui.close();
         }
     };
     if let Some(link) = m.link {
@@ -906,7 +906,7 @@ fn context_menu(ui: &mut egui::Ui, m: &MenuCell, action: &mut Option<CellAction>
                 for (i, label) in m.incoming.iter().enumerate() {
                     if ui.button(label).clicked() {
                         *action = Some(CellAction::Referencing(r, i));
-                        ui.close_menu();
+                        ui.close();
                     }
                 }
             },
@@ -918,7 +918,7 @@ fn context_menu(ui: &mut egui::Ui, m: &MenuCell, action: &mut Option<CellAction>
     let mut item = |ui: &mut egui::Ui, label: String, a: CellAction| {
         if ui.button(label).clicked() {
             *action = Some(a);
-            ui.close_menu();
+            ui.close();
         }
     };
     if m.in_selection {
@@ -1129,7 +1129,7 @@ mod tests {
             rows,
             ..QueryResult::default()
         };
-        let id = egui::Id::new("grid");
+        let id = egui::Id::unique("grid");
         let mut state = GridState::default();
         let mut d = Driver::new();
         // The focused cell after the frame.
@@ -1213,7 +1213,7 @@ mod tests {
             rows,
             ..QueryResult::default()
         };
-        let id = egui::Id::new("grid");
+        let id = egui::Id::unique("grid");
         let mut state = GridState::default();
         let mut d = Driver::new();
         let mut frame = |d: &mut Driver, events| {
@@ -1292,7 +1292,7 @@ mod tests {
             rows,
             ..QueryResult::default()
         };
-        let id = egui::Id::new("grid");
+        let id = egui::Id::unique("grid");
         let mut state = GridState::default();
         let mut d = Driver::new();
         let mut frame = |d: &mut Driver, events| {

@@ -197,33 +197,33 @@ pub(super) fn conn_views<'a>(
 }
 
 pub fn folder_id(path: &str) -> Id {
-    Id::new(("explorer_folder", path))
+    Id::unique(("explorer_folder", path))
 }
 
 /// Open state of « Afficher les schémas masqués » of `conn`.
 pub fn show_hidden_id(conn: &str) -> Id {
-    Id::new(("explorer_show_hidden", conn))
+    Id::unique(("explorer_show_hidden", conn))
 }
 
 pub fn connection_id(conn: &str) -> Id {
-    Id::new(("explorer_connection", conn))
+    Id::unique(("explorer_connection", conn))
 }
 
 pub fn schema_id(conn: &str, schema: &str) -> Id {
-    Id::new(("explorer_schema", conn, schema))
+    Id::unique(("explorer_schema", conn, schema))
 }
 
 pub fn table_id(conn: &str, schema: &str, table: &str) -> Id {
-    Id::new(("explorer_table", conn, schema, table))
+    Id::unique(("explorer_table", conn, schema, table))
 }
 
 pub fn group_id(conn: &str, schema: &str, table: &str, group: Group) -> Id {
-    Id::new(("explorer_group", conn, schema, table, group))
+    Id::unique(("explorer_group", conn, schema, table, group))
 }
 
 /// Open state of the Redis key group `prefix` of database `schema`.
 pub fn key_group_id(conn: &str, schema: &str, prefix: &str) -> Id {
-    Id::new(("explorer_key_group", conn, schema, prefix))
+    Id::unique(("explorer_key_group", conn, schema, prefix))
 }
 
 /// Rows of the tree, and the tables shown open whose details are neither

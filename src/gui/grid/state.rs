@@ -371,6 +371,7 @@ impl GridState {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::gui::ui_test::TestRun as _;
     use crate::engine::models::{Column, NULL_CELL};
 
     fn col(values: &[&str]) -> Vec<Vec<String>> {
@@ -484,7 +485,7 @@ mod tests {
             ..Default::default()
         };
         let mut action = GridAction::None;
-        let _ = ctx.run(input, |ctx| action = g.grid_keys_on(ctx, result, true, mac));
+        let _ = ctx.run_test(input, |ctx| action = g.grid_keys_on(ctx, result, true, mac));
         action
     }
 

@@ -35,9 +35,9 @@ impl Driver {
         };
         let mut f = Some(f);
         let mut result = None;
-        let out = self.ctx.run(input, |ctx| {
+        let out = self.ctx.run_test(input, |ctx| {
             if let Some(f) = f.take() {
-                let modal = egui::Modal::new(egui::Id::new("dialog")).show(ctx, f);
+                let modal = egui::Modal::new(egui::Id::unique("dialog")).show(ctx, f);
                 result = Some(modal.inner);
             }
         });
@@ -56,9 +56,9 @@ impl Driver {
         };
         let mut f = Some(f);
         let mut result = None;
-        let out = self.ctx.run(input, |ctx| {
+        let out = self.ctx.run_test_ui(input, |root| {
             if let Some(f) = f.take() {
-                egui::TopBottomPanel::bottom("panel").show(ctx, |ui| {
+                egui::Panel::bottom("panel").show(root, |ui| {
                     result = Some(ui.horizontal(f).inner);
                 });
             }
@@ -78,9 +78,9 @@ impl Driver {
         };
         let mut f = Some(f);
         let mut result = None;
-        let out = self.ctx.run(input, |ctx| {
+        let out = self.ctx.run_test_ui(input, |root| {
             if let Some(f) = f.take() {
-                egui::CentralPanel::default().show(ctx, |ui| result = Some(f(ui)));
+                egui::CentralPanel::default().show(root, |ui| result = Some(f(ui)));
             }
         });
         self.out = Some(out);
@@ -170,4 +170,25 @@ pub fn click(pos: Pos2) -> Vec<Event> {
         modifiers: Modifiers::NONE,
     };
     vec![Event::PointerMoved(pos), button(true), button(false)]
+}
+
+/// egui frames run by tests: no renderer takes their textures, which egui
+/// 0.38 panics over when dropped, so they are dropped here.
+pub trait TestRun {
+    fn run_test(&self, input: RawInput, f: impl FnMut(&egui::Context)) -> egui::FullOutput;
+    fn run_test_ui(&self, input: RawInput, f: impl FnMut(&mut egui::Ui)) -> egui::FullOutput;
+}
+
+impl TestRun for egui::Context {
+    fn run_test(&self, input: RawInput, f: impl FnMut(&egui::Context)) -> egui::FullOutput {
+        let mut out = self.run_pass(input, f);
+        out.textures_delta.clear();
+        out
+    }
+
+    fn run_test_ui(&self, input: RawInput, f: impl FnMut(&mut egui::Ui)) -> egui::FullOutput {
+        let mut out = self.run_ui(input, f);
+        out.textures_delta.clear();
+        out
+    }
 }

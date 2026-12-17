@@ -105,7 +105,9 @@ pub fn consume_any(input: &mut InputState, keys: &[KeyboardShortcut]) -> bool {
 pub fn typed_text(events: &[Event]) -> bool {
     events.iter().any(|e| match e {
         Event::Text(t) => !t.is_empty(),
-        Event::Ime(egui::ImeEvent::Preedit(t) | egui::ImeEvent::Commit(t)) => !t.is_empty(),
+        Event::Ime(egui::ImeEvent::Preedit { text: t, .. } | egui::ImeEvent::Commit(t)) => {
+            !t.is_empty()
+        }
         _ => false,
     })
 }
@@ -126,7 +128,8 @@ pub fn consume_cmd_alt(input: &mut InputState, shortcut: &KeyboardShortcut, mac:
         input.events.retain(|e| {
             !matches!(
                 e,
-                Event::Text(_) | Event::Ime(egui::ImeEvent::Preedit(_) | egui::ImeEvent::Commit(_))
+                Event::Text(_)
+                    | Event::Ime(egui::ImeEvent::Preedit { .. } | egui::ImeEvent::Commit(_))
             )
         });
     }
@@ -136,6 +139,7 @@ pub fn consume_cmd_alt(input: &mut InputState, shortcut: &KeyboardShortcut, mac:
 #[cfg(test)]
 pub mod test_support {
     use super::*;
+    use crate::gui::ui_test::TestRun as _;
 
     /// The modifiers egui-winit reports when `pattern` is held on the
     /// platform: ⌘ sets `mac_cmd` and `command` on macOS, Ctrl sets `ctrl`
@@ -167,7 +171,7 @@ pub mod test_support {
         let ctx = egui::Context::default();
         let mut f = Some(f);
         let mut out = None;
-        let _ = ctx.run(
+        let _ = ctx.run_test(
             egui::RawInput {
                 events,
                 ..Default::default()
@@ -186,6 +190,7 @@ pub mod test_support {
 mod tests {
     use super::test_support::*;
     use super::*;
+    use crate::gui::ui_test::TestRun as _;
 
     const fn ks(m: Modifiers, k: Key) -> KeyboardShortcut {
         KeyboardShortcut::new(m, k)
@@ -255,7 +260,10 @@ mod tests {
             (consume_cmd_alt(i, &format, true), typed_text(&i.events))
         });
         assert!(fired && !left);
-        let dead = Event::Ime(egui::ImeEvent::Preedit("´".into()));
+        let dead = Event::Ime(egui::ImeEvent::Preedit {
+            text: "´".into(),
+            active_range_chars: None,
+        });
         let history = ks(Modifiers::COMMAND | Modifiers::ALT, Key::E);
         let (fired, left) = frame(vec![press(&history, true), dead], |i| {
             (consume_cmd_alt(i, &history, true), typed_text(&i.events))

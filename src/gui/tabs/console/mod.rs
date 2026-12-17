@@ -294,7 +294,7 @@ impl ConsoleTab {
     }
 
     pub fn editor_id(tab: TabId) -> egui::Id {
-        egui::Id::new(("console", tab))
+        egui::Id::unique(("console", tab))
     }
 
     fn refresh_known_columns(&mut self) {
@@ -683,6 +683,7 @@ fn connection_selector(ui: &mut egui::Ui, cx: &ConsoleContext) -> Option<String>
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::gui::ui_test::TestRun as _;
 
     #[test]
     fn run_all_enter_runs_everything_not_the_statement() {
@@ -712,8 +713,8 @@ mod tests {
 
     #[test]
     fn escape_cancels_only_from_the_editor_or_nothing() {
-        let editor = egui::Id::new("editor");
-        let filter = egui::Id::new("filter");
+        let editor = egui::Id::unique("editor");
+        let filter = egui::Id::unique("filter");
         assert!(escape_cancels(None, editor, false, false));
         assert!(escape_cancels(Some(editor), editor, false, false));
         assert!(
@@ -774,23 +775,25 @@ mod tests {
             )),
             ..Default::default()
         };
-        let out = ctx.run(input, |ctx| {
-            egui::CentralPanel::default().show(ctx, |ui| {
-                c.show(
-                    ui,
-                    ConsoleContext {
-                        tab: 1,
-                        connection: "c",
-                        connections: &[],
-                        color_of: &color_of,
-                        connected: true,
-                        running: false,
-                        shortcuts: false,
-                        source: &crate::gui::editor::completion::NoSource,
-                        tx: TxView::Auto,
-                        nosql,
-                    },
-                );
+        let out = ctx.run_test(input, |ctx| {
+            ctx.root_ui(|root| {
+                egui::CentralPanel::default().show(root, |ui| {
+                    c.show(
+                        ui,
+                        ConsoleContext {
+                            tab: 1,
+                            connection: "c",
+                            connections: &[],
+                            color_of: &color_of,
+                            connected: true,
+                            running: false,
+                            shortcuts: false,
+                            source: &crate::gui::editor::completion::NoSource,
+                            tx: TxView::Auto,
+                            nosql,
+                        },
+                    );
+                });
             });
         });
         out.platform_output

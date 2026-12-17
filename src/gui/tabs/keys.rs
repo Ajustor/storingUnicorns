@@ -483,7 +483,7 @@ impl KeysTab {
         let before = self.keys_grid.selected.map(|(r, _)| r);
         let grid_action = grid::show(
             ui,
-            egui::Id::new(("keys_grid", cx.tab)),
+            egui::Id::unique(("keys_grid", cx.tab)),
             &mut self.keys_grid,
             GridOptions {
                 result: &self.keys_result,
@@ -660,7 +660,7 @@ impl KeysTab {
                 let editable = self.value_editable() && can && !cx.reading;
                 let grid_action = grid::show(
                     ui,
-                    egui::Id::new(("keys_value", cx.tab)),
+                    egui::Id::unique(("keys_value", cx.tab)),
                     &mut self.value_grid,
                     GridOptions {
                         result: &self.value_result,

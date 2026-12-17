@@ -126,12 +126,12 @@ fn banner_shown(updater: &Updater, modal_open: bool) -> bool {
 /// Thin banner above everything when an update was found (at startup) or
 /// got installed in the background; « Voir la mise à jour » opens the
 /// update modal.
-pub fn update_banner(app: &mut App, ctx: &egui::Context) {
+pub fn update_banner(app: &mut App, ui: &mut egui::Ui) {
     if !banner_shown(&app.updater, update_modal_open(app)) {
         return;
     }
     let state = app.updater.state.clone();
-    egui::TopBottomPanel::top("update").show(ctx, |ui| {
+    egui::Panel::top("update").show(ui, |ui| {
         ui.horizontal(|ui| match &state {
             UpdateState::Available(info) => {
                 ui.label(RichText::new(icon::ARROW_CIRCLE_UP).color(theme::ACCENT));
@@ -171,7 +171,7 @@ pub fn update_banner(app: &mut App, ctx: &egui::Context) {
 /// Banner above everything while a connection waits for its browser
 /// sign-in: the link to copy (the browser may not have opened) and
 /// « Annuler ».
-pub fn sign_in_banner(app: &mut App, ctx: &egui::Context) {
+pub fn sign_in_banner(app: &mut App, ui: &mut egui::Ui) {
     let Some((connection, url)) = app.sign_ins.current() else {
         return;
     };
@@ -179,7 +179,7 @@ pub fn sign_in_banner(app: &mut App, ctx: &egui::Context) {
     let cancellable =
         super::sign_in::cancellable(&connection, &app.sessions.connecting, app.worker.testing());
     let mut cancel = false;
-    egui::TopBottomPanel::top("sign_in").show(ctx, |ui| {
+    egui::Panel::top("sign_in").show(ui, |ui| {
         cancel = super::sign_in::waiting_row(ui, &connection, &url, cancellable);
     });
     if cancel {
@@ -187,8 +187,8 @@ pub fn sign_in_banner(app: &mut App, ctx: &egui::Context) {
     }
 }
 
-pub fn status_bar(app: &mut App, ctx: &egui::Context) {
-    egui::TopBottomPanel::bottom("status").show(ctx, |ui| {
+pub fn status_bar(app: &mut App, ui: &mut egui::Ui) {
+    egui::Panel::bottom("status").show(ui, |ui| {
         ui.horizontal(|ui| {
             version(app, ui);
             ui.separator();

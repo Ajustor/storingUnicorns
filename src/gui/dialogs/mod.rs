@@ -98,7 +98,7 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
     let mut keep = true;
     // Each dialog sizes itself (`modal::ModalSize`).
     let modal =
-        egui::Modal::new(egui::Id::new("dialog")).show(ctx, |ui| dialog_ui(app, ui, &mut dialog));
+        egui::Modal::new(egui::Id::unique("dialog")).show(ctx, |ui| dialog_ui(app, ui, &mut dialog));
     // Escape or a click outside cancels the dialog.
     let outside = modal.should_close();
     if let Some(answer) = settle(modal.inner, outside) {

@@ -695,7 +695,10 @@ impl eframe::App for App {
         });
     }
 
-    fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
+    /// Every frame, the window shown or not (minimized, covered: then
+    /// eframe draws nothing and only this runs): the background work's
+    /// results, autosaving, closing.
+    fn logic(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
         // Before the worker's events: a sign-in warning precedes the
         // connection's outcome.
         self.sign_ins.poll();
@@ -704,27 +707,43 @@ impl eframe::App for App {
         }
         self.show_sign_in_warning();
         status::poll_updater(self);
+        self.autosave_consoles(ctx);
+        self.handle_close_request(ctx);
+    }
+
+    fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
+        let ctx = &ui.ctx().clone();
         self.shortcuts(ctx);
 
-        status::update_banner(self, ctx);
-        status::sign_in_banner(self, ctx);
-        status::status_bar(self, ctx);
-        egui::SidePanel::left("explorer")
+        status::update_banner(self, ui);
+        status::sign_in_banner(self, ui);
+        status::status_bar(self, ui);
+        egui::Panel::left("explorer")
             .resizable(true)
-            .default_width(280.0)
-            .width_range(180.0..=600.0)
-            .show(ctx, |ui| super::explorer::show(self, ui));
+            .default_size(280.0)
+            .size_range(180.0..=600.0)
+            .show(ui, |ui| super::explorer::show(self, ui));
         if self.show_value_panel {
-            egui::SidePanel::right("value")
+            egui::Panel::right("value")
                 .resizable(true)
-                .default_width(320.0)
-                .width_range(200.0..=800.0)
-                .show(ctx, |ui| super::value_panel::show(self, ui));
+                .default_size(320.0)
+                .size_range(200.0..=800.0)
+                .show(ui, |ui| super::value_panel::show(self, ui));
         }
-        egui::CentralPanel::default().show(ctx, |ui| self.central(ui));
+        egui::CentralPanel::default().show(ui, |ui| self.central(ui));
         dialogs::show(self, ctx);
-        self.autosave_consoles(ctx);
+    }
 
+    /// Final flush, whatever way the app ends (`on_close` runs once).
+    fn on_exit(&mut self, _gl: Option<&eframe::glow::Context>) {
+        self.on_close();
+    }
+}
+
+impl App {
+    /// The window's close button: confirmed first while edits or
+    /// transactions are pending.
+    fn handle_close_request(&mut self, ctx: &egui::Context) {
         if ctx.input(|i| i.viewport().close_requested()) {
             let (edits, transactions) = if self.quit_confirmed {
                 (0, Vec::new())
@@ -744,10 +763,5 @@ impl eframe::App for App {
                 self.on_close();
             }
         }
-    }
-
-    /// Final flush, whatever way the app ends (`on_close` runs once).
-    fn on_exit(&mut self, _gl: Option<&eframe::glow::Context>) {
-        self.on_close();
     }
 }

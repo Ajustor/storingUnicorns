@@ -270,7 +270,7 @@ mod tests {
             eprintln!("skipped: seguisym.ttf is not installed (Server Core?)");
             return;
         }
-        let fonts = egui::epaint::text::Fonts::new(1.0, 2048, fonts());
+        let mut fonts = egui::epaint::text::Fonts::new(Default::default(), fonts());
         for family in [
             egui::FontId::monospace(13.0),
             egui::FontId::proportional(13.0),

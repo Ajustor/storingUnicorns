@@ -132,7 +132,7 @@ impl TableSearch {
     /// Search field and list; the position in the list to open when Enter
     /// or a double-click asks for it.
     fn body(&mut self, ui: &mut egui::Ui, color_of: &dyn Fn(&str) -> Color32) -> Option<usize> {
-        let screen = ui.ctx().screen_rect();
+        let screen = ui.ctx().content_rect();
         // Keys are taken before the text field sees them.
         let (down, up, enter) = ui.input_mut(|i| {
             (
@@ -354,7 +354,10 @@ mod tests {
         s.query = "zzz".into();
         s.matches = ranked(&s.query, &s.tables);
         let mut d = Driver::new();
-        d.modal(vec![], |ui| s.ui(ui, &gray));
+        // The first frame only sizes the modal.
+        for _ in 0..2 {
+            d.modal(vec![], |ui| s.ui(ui, &gray));
+        }
         assert!(!d.button("Ouvrir").unwrap().enabled);
         let r = d.modal(vec![key(Key::Enter)], |ui| s.ui(ui, &gray));
         assert_eq!(r, ModalResponse::None);

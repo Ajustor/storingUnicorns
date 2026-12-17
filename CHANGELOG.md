@@ -7,7 +7,7 @@ est aussi affichée dans l'application lors d'une mise à jour et sur la
 Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et les
 numéros de version suivent le [versionnage sémantique](https://semver.org/lang/fr/).
 
-## [Unreleased]
+## [0.24.0] - 2026-12-17
 
 ### Nouveautés
 
@@ -27,8 +27,6 @@ numéros de version suivent le [versionnage sémantique](https://semver.org/lang
 - Toutes les boîtes de dialogue ont le même habillage : coins arrondis, ombre,
   titre en gras avec son icône, bouton principal violet, bouton destructif en
   rouge.
-
-## [0.24.0] - 2026-12-03
 
 ### Ajouts
 

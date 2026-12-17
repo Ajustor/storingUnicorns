@@ -19,7 +19,7 @@ use crate::gui::fk::{self, ColumnLink};
 use crate::gui::grid::changes::{PendingEdits, RowRef};
 use crate::gui::grid::{self, GridAction, GridOptions, GridState};
 use crate::gui::status::one_line_label;
-use crate::gui::theme::ERROR;
+use crate::gui::theme;
 use crate::gui::tx::{self, TxAction, TxView};
 use crate::gui::worker::{Event, TabId};
 
@@ -424,11 +424,11 @@ impl DataTab {
         }
         if let Some(e) = &self.error {
             egui::Frame::new()
-                .fill(ERROR.gamma_multiply(0.18))
+                .fill(theme::error(ui).gamma_multiply(0.18))
                 .inner_margin(egui::Margin::symmetric(8, 4))
                 .show(ui, |ui| {
                     ui.set_width(ui.available_width());
-                    one_line_label(ui, &format!("{} {e}", icon::WARNING), ERROR);
+                    one_line_label(ui, &format!("{} {e}", icon::WARNING), theme::error(ui));
                 });
         }
         ui.separator();
@@ -456,7 +456,7 @@ impl DataTab {
         };
         let grid_action = grid::show(
             ui,
-            egui::Id::new(("data_grid", cx.tab)),
+            egui::Id::unique(("data_grid", cx.tab)),
             &mut self.grid,
             GridOptions {
                 result,
@@ -530,7 +530,7 @@ impl DataTab {
             let text = format!("page {} / {total}", page + 1);
             match (&self.count_error, self.total) {
                 (Some(e), _) => {
-                    ui.colored_label(ERROR, format!("{text} {}", icon::WARNING))
+                    ui.colored_label(theme::error(ui), format!("{text} {}", icon::WARNING))
                         .on_hover_text(format!("Comptage impossible : {e}"));
                 }
                 (None, Some(t)) => {
@@ -585,8 +585,8 @@ impl DataTab {
         };
         let columns = &self.columns;
         let ids = [
-            egui::Id::new(("data_where", cx.tab)),
-            egui::Id::new(("data_order", cx.tab)),
+            egui::Id::unique(("data_where", cx.tab)),
+            egui::Id::unique(("data_order", cx.tab)),
         ];
         let cache_ids = ids.map(|id| id.with("highlight"));
         let mut caches = cache_ids.map(|id| {
@@ -609,9 +609,10 @@ impl DataTab {
             for (i, ((label, hint, mode, text), (completion, cache))) in
                 fields.into_iter().zip(completions).enumerate()
             {
-                let mut layouter = |ui: &egui::Ui, text: &str, _wrap: f32| -> Arc<Galley> {
-                    cache.layout(ui, text, columns, f32::INFINITY)
-                };
+                let mut layouter =
+                    |ui: &egui::Ui, text: &dyn egui::TextBuffer, _wrap: f32| -> Arc<Galley> {
+                        cache.layout(ui, text.as_str(), columns, f32::INFINITY)
+                    };
                 ui.label(RichText::new(label).monospace().strong());
                 // Navigation keys go to the popup while it is open.
                 let triggered = completion.intercept_keys(ui, text, ids[i]);
@@ -647,6 +648,7 @@ mod tests {
     use super::*;
     use crate::engine::models::Column;
     use crate::gui::grid::changes::RowRef;
+    use crate::gui::ui_test::TestRun as _;
 
     fn column(name: &str) -> Column {
         Column {
@@ -937,21 +939,23 @@ mod tests {
             ..Default::default()
         };
         let mut action = None;
-        let _ = ctx.run(input, |ctx| {
-            egui::CentralPanel::default().show(ctx, |ui| {
-                let cx = DataContext {
-                    tab: 1,
-                    connected: true,
-                    submitting: false,
-                    loading: false,
-                    tx: TxView::Auto,
-                    source,
-                    details: None,
-                };
-                action = t.filter_bar(ui, &cx);
-                // Whether Enter is still there for what comes next (a dialog).
-                let left = ui.input(|i| i.key_pressed(Key::Enter));
-                ui.data_mut(|d| d.insert_temp(egui::Id::new("enter_left"), left));
+        let _ = ctx.run_test(input, |ctx| {
+            ctx.root_ui(|root| {
+                egui::CentralPanel::default().show(root, |ui| {
+                    let cx = DataContext {
+                        tab: 1,
+                        connected: true,
+                        submitting: false,
+                        loading: false,
+                        tx: TxView::Auto,
+                        source,
+                        details: None,
+                    };
+                    action = t.filter_bar(ui, &cx);
+                    // Whether Enter is still there for what comes next (a dialog).
+                    let left = ui.input(|i| i.key_pressed(Key::Enter));
+                    ui.data_mut(|d| d.insert_temp(egui::Id::unique("enter_left"), left));
+                });
             });
         });
         action
@@ -987,7 +991,7 @@ mod tests {
         let ctx = egui::Context::default();
         let mut t = tab_with_page();
         bar_frame(&ctx, &mut t, &Unloaded, vec![]);
-        ctx.memory_mut(|m| m.request_focus(egui::Id::new(("data_where", 1u64))));
+        ctx.memory_mut(|m| m.request_focus(egui::Id::unique(("data_where", 1u64))));
         bar_frame(&ctx, &mut t, &Unloaded, vec![]);
         let typed = bar_frame(
             &ctx,
@@ -1018,7 +1022,7 @@ mod tests {
         // The Enter is consumed: a confirmation opened by the apply (pending
         // edits) does not take it as its answer.
         assert_eq!(
-            ctx.data(|d| d.get_temp::<bool>(egui::Id::new("enter_left"))),
+            ctx.data(|d| d.get_temp::<bool>(egui::Id::unique("enter_left"))),
             Some(false)
         );
     }
@@ -1034,7 +1038,7 @@ mod tests {
         let ctx = egui::Context::default();
         let mut t = tab_with_page();
         bar_frame(&ctx, &mut t, &Unloaded, vec![]);
-        ctx.memory_mut(|m| m.request_focus(egui::Id::new(("data_order", 1u64))));
+        ctx.memory_mut(|m| m.request_focus(egui::Id::unique(("data_order", 1u64))));
         bar_frame(&ctx, &mut t, &Unloaded, vec![]);
         bar_frame(&ctx, &mut t, &Unloaded, vec![completion_key()]);
         let labels: Vec<_> = t.completions[1]
@@ -1062,7 +1066,7 @@ mod tests {
         let ctx = egui::Context::default();
         let mut t = DataTab::new("\"main\".\"users\"".into(), ('"', '"'));
         bar_frame(&ctx, &mut t, &Unloaded, vec![]);
-        ctx.memory_mut(|m| m.request_focus(egui::Id::new(("data_where", 1u64))));
+        ctx.memory_mut(|m| m.request_focus(egui::Id::unique(("data_where", 1u64))));
         bar_frame(&ctx, &mut t, &Unloaded, vec![]);
         bar_frame(&ctx, &mut t, &Unloaded, vec![completion_key()]);
         let req = t.take_completion_requests();

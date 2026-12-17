@@ -7,7 +7,7 @@ use crate::updater::{UpdateEvent, UpdateState, Updater};
 
 use super::app::App;
 use super::dialogs::{update, Dialog};
-use super::theme::{self, ERROR, SUCCESS};
+use super::theme;
 use super::worker::OpId;
 
 /// The error shown when connection `name` is needed but not open.
@@ -126,15 +126,15 @@ fn banner_shown(updater: &Updater, modal_open: bool) -> bool {
 /// Thin banner above everything when an update was found (at startup) or
 /// got installed in the background; « Voir la mise à jour » opens the
 /// update modal.
-pub fn update_banner(app: &mut App, ctx: &egui::Context) {
+pub fn update_banner(app: &mut App, ui: &mut egui::Ui) {
     if !banner_shown(&app.updater, update_modal_open(app)) {
         return;
     }
     let state = app.updater.state.clone();
-    egui::TopBottomPanel::top("update").show(ctx, |ui| {
+    egui::Panel::top("update").show(ui, |ui| {
         ui.horizontal(|ui| match &state {
             UpdateState::Available(info) => {
-                ui.label(RichText::new(icon::ARROW_CIRCLE_UP).color(theme::ACCENT));
+                ui.label(RichText::new(icon::ARROW_CIRCLE_UP).color(theme::accent(ui)));
                 ui.label(format!("La version {} est disponible.", info.version));
                 if ui.button("Voir la mise à jour").clicked() {
                     update::open(app);
@@ -144,7 +144,7 @@ pub fn update_banner(app: &mut App, ctx: &egui::Context) {
                 }
             }
             UpdateState::Ready(info) => {
-                ui.label(RichText::new(icon::CHECK_CIRCLE).color(SUCCESS));
+                ui.label(RichText::new(icon::CHECK_CIRCLE).color(theme::success(ui)));
                 ui.label(format!(
                     "La version {} est installée. Redémarrez pour l'utiliser.",
                     info.version
@@ -171,7 +171,7 @@ pub fn update_banner(app: &mut App, ctx: &egui::Context) {
 /// Banner above everything while a connection waits for its browser
 /// sign-in: the link to copy (the browser may not have opened) and
 /// « Annuler ».
-pub fn sign_in_banner(app: &mut App, ctx: &egui::Context) {
+pub fn sign_in_banner(app: &mut App, ui: &mut egui::Ui) {
     let Some((connection, url)) = app.sign_ins.current() else {
         return;
     };
@@ -179,7 +179,7 @@ pub fn sign_in_banner(app: &mut App, ctx: &egui::Context) {
     let cancellable =
         super::sign_in::cancellable(&connection, &app.sessions.connecting, app.worker.testing());
     let mut cancel = false;
-    egui::TopBottomPanel::top("sign_in").show(ctx, |ui| {
+    egui::Panel::top("sign_in").show(ui, |ui| {
         cancel = super::sign_in::waiting_row(ui, &connection, &url, cancellable);
     });
     if cancel {
@@ -187,8 +187,8 @@ pub fn sign_in_banner(app: &mut App, ctx: &egui::Context) {
     }
 }
 
-pub fn status_bar(app: &mut App, ctx: &egui::Context) {
-    egui::TopBottomPanel::bottom("status").show(ctx, |ui| {
+pub fn status_bar(app: &mut App, ui: &mut egui::Ui) {
+    egui::Panel::bottom("status").show(ui, |ui| {
         ui.horizontal(|ui| {
             version(app, ui);
             ui.separator();
@@ -221,8 +221,8 @@ fn message(app: &App, ui: &mut egui::Ui) {
     } else {
         let color = match app.status.kind {
             StatusKind::Info => ui.visuals().text_color(),
-            StatusKind::Success => SUCCESS,
-            StatusKind::Error => ERROR,
+            StatusKind::Success => theme::success(ui),
+            StatusKind::Error => theme::error(ui),
         };
         one_line_label(ui, &app.status.text, color);
     }
@@ -291,7 +291,7 @@ fn version_row(ui: &mut egui::Ui, state: &UpdateState, current: &str) -> bool {
     match update_chip(state) {
         Some(UpdateChip::Button { label, hover }) => {
             let chip = egui::Button::new(RichText::new(label).color(egui::Color32::WHITE))
-                .fill(theme::ACCENT)
+                .fill(theme::accent_fill(ui))
                 .small();
             clicked |= ui.add(chip).on_hover_text(hover).clicked();
         }

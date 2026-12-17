@@ -6,7 +6,7 @@ use egui_phosphor::regular as icon;
 
 use crate::engine::ops::tx::TxStatus;
 
-use super::theme::{ACCENT, ERROR, SUCCESS};
+use super::theme;
 
 /// What the controls show of a connection's transaction mode.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -34,7 +34,11 @@ pub enum TxAction {
 
 /// Mode selector, then in manual mode the pending statements and the Commit
 /// and Rollback buttons.
-pub fn controls(ui: &mut egui::Ui, id: impl std::hash::Hash, view: TxView) -> Option<TxAction> {
+pub fn controls(
+    ui: &mut egui::Ui,
+    id: impl std::hash::Hash + std::fmt::Debug,
+    view: TxView,
+) -> Option<TxAction> {
     if view == TxView::Off {
         return None;
     }
@@ -80,20 +84,25 @@ pub fn controls(ui: &mut egui::Ui, id: impl std::hash::Hash, view: TxView) -> Op
     };
     let pending = status.open && status.statements > 0;
     if status.failed {
-        ui.label(RichText::new(format!("{} En échec", icon::WARNING)).color(ERROR))
+        ui.label(RichText::new(format!("{} En échec", icon::WARNING)).color(theme::error(ui)))
             .on_hover_text("Une instruction a échoué : seul Rollback est possible");
     } else if pending {
-        ui.label(RichText::new(format!("{} {}", icon::CIRCLE, status.statements)).color(ACCENT))
-            .on_hover_text(format!(
-                "{} instruction(s) en attente de Commit",
-                status.statements
-            ));
+        ui.label(
+            RichText::new(format!("{} {}", icon::CIRCLE, status.statements))
+                .color(theme::accent(ui)),
+        )
+        .on_hover_text(format!(
+            "{} instruction(s) en attente de Commit",
+            status.statements
+        ));
     }
     let can_end = status.open && !ending;
     if ui
         .add_enabled(
             can_end && !status.failed,
-            egui::Button::new(RichText::new(format!("{} Commit", icon::CHECK)).color(SUCCESS)),
+            egui::Button::new(
+                RichText::new(format!("{} Commit", icon::CHECK)).color(theme::success(ui)),
+            ),
         )
         .on_hover_text("Valider la transaction")
         .clicked()

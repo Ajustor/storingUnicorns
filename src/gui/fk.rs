@@ -16,7 +16,6 @@ use crate::engine::sql::relations;
 use crate::engine::sql::statements::quote_ident;
 
 use super::sessions::details_key;
-use super::theme::ACCENT;
 use super::value_panel::CellKey;
 use super::worker::RunId;
 
@@ -157,11 +156,12 @@ pub fn header_marks(column: &Column, link: Option<&ColumnLink>) -> (HeaderMarks,
 /// backgrounds and darkened on light ones, so it stays readable (at least
 /// 4.5:1, small badge text included).
 pub fn link_color(dark: bool) -> Color32 {
-    if dark {
-        ACCENT.lerp_to_gamma(Color32::WHITE, 0.25)
+    let theme = if dark {
+        egui::Theme::Dark
     } else {
-        ACCENT.lerp_to_gamma(Color32::BLACK, 0.35)
-    }
+        egui::Theme::Light
+    };
+    unicorns_ui::Palette::family(theme).accent_text
 }
 
 /// A small "FK" badge (accent frame), with `hover` on hover.

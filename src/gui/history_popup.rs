@@ -11,7 +11,7 @@ use crate::engine::services::history::{History, HistoryEntry};
 use super::editor::HighlightCache;
 use super::modal::{self, ModalButton, ModalResponse, ModalSize, ModalSpec};
 use super::popup;
-use super::theme::ERROR;
+use super::theme;
 
 #[derive(Default)]
 pub struct HistoryPopup {
@@ -213,7 +213,7 @@ impl HistoryPopup {
     /// Search field, list and preview; true when Enter or a double-click
     /// asks to insert the selected entry.
     fn body(&mut self, ui: &mut egui::Ui, history: &History) -> bool {
-        let screen = ui.ctx().screen_rect();
+        let screen = ui.ctx().content_rect();
         let width = ui.available_width();
         let search = ui.add(
             egui::TextEdit::singleline(&mut self.search)
@@ -372,16 +372,20 @@ fn entry_row(
     if !e.ok {
         let mark = popup::one_line(
             ui,
-            RichText::new(icon::WARNING_CIRCLE).color(ERROR),
+            RichText::new(icon::WARNING_CIRCLE).color(theme::error(ui)),
             inner.width(),
             TextStyle::Body,
         );
         let w = mark.size().x + 4.0;
-        painter.galley(egui::pos2(x, inner.top()), mark, ERROR);
+        painter.galley(egui::pos2(x, inner.top()), mark, theme::error(ui));
         x += w;
     }
     let sql = RichText::new(text).monospace();
-    let sql = if e.ok { sql } else { sql.color(ERROR) };
+    let sql = if e.ok {
+        sql
+    } else {
+        sql.color(theme::error(ui))
+    };
     let line = popup::one_line(ui, sql, inner.right() - x, TextStyle::Monospace);
     painter.galley(egui::pos2(x, inner.top()), line, color);
     let meta = RichText::new(meta_line(e, now)).small();
@@ -413,7 +417,9 @@ fn preview_pane(ui: &mut egui::Ui, cache: &mut HighlightCache, e: &HistoryEntry,
         if e.ok {
             ui.label(RichText::new(format!("{} OK", icon::CHECK_CIRCLE)).weak());
         } else {
-            ui.label(RichText::new(format!("{} Erreur", icon::WARNING_CIRCLE)).color(ERROR));
+            ui.label(
+                RichText::new(format!("{} Erreur", icon::WARNING_CIRCLE)).color(theme::error(ui)),
+            );
         }
     });
     let text = preview_text(&e.sql);
@@ -612,7 +618,10 @@ mod tests {
         let (_dir, history, _) = three();
         let mut popup = HistoryPopup::new("introuvable".into());
         let mut d = Driver::new();
-        d.modal(vec![], |ui| popup.ui(ui, &history));
+        // The first frame only sizes the modal.
+        for _ in 0..2 {
+            d.modal(vec![], |ui| popup.ui(ui, &history));
+        }
         for label in ["Insérer", "Copier"] {
             assert!(!d.button(label).expect(label).enabled, "{label}");
         }

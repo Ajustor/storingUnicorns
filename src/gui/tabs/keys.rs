@@ -9,7 +9,7 @@ use crate::engine::models::{Column, QueryResult};
 use crate::engine::nosql::redis::{self, KeyInfo, RedisType, RedisValue, ScanPage, ValuePage};
 use crate::gui::grid::changes::RowRef;
 use crate::gui::grid::{self, GridAction, GridOptions, GridState};
-use crate::gui::theme::ERROR;
+use crate::gui::theme;
 use crate::gui::value_panel::pretty_json;
 use crate::gui::worker::{Event, TabId};
 
@@ -374,7 +374,7 @@ impl KeysTab {
         }
         let mut action = self.toolbar(ui, &cx);
         if let Some(e) = &self.error {
-            ui.colored_label(ERROR, format!("{} {e}", icon::WARNING));
+            ui.colored_label(theme::error(ui), format!("{} {e}", icon::WARNING));
         }
         ui.separator();
         let width = ui.available_width();
@@ -483,7 +483,7 @@ impl KeysTab {
         let before = self.keys_grid.selected.map(|(r, _)| r);
         let grid_action = grid::show(
             ui,
-            egui::Id::new(("keys_grid", cx.tab)),
+            egui::Id::unique(("keys_grid", cx.tab)),
             &mut self.keys_grid,
             GridOptions {
                 result: &self.keys_result,
@@ -567,7 +567,7 @@ impl KeysTab {
                 .add_enabled(
                     can && self.info.is_some(),
                     egui::Button::new(
-                        RichText::new(format!("{} Supprimer", icon::TRASH)).color(ERROR),
+                        RichText::new(format!("{} Supprimer", icon::TRASH)).color(theme::error(ui)),
                     ),
                 )
                 .clicked()
@@ -576,7 +576,7 @@ impl KeysTab {
             }
         });
         if let Some(e) = &self.value_error {
-            ui.colored_label(ERROR, format!("{} {e}", icon::WARNING));
+            ui.colored_label(theme::error(ui), format!("{} {e}", icon::WARNING));
         }
         let (Some(info), Some(page)) = (&self.info, &self.value) else {
             return action;
@@ -660,7 +660,7 @@ impl KeysTab {
                 let editable = self.value_editable() && can && !cx.reading;
                 let grid_action = grid::show(
                     ui,
-                    egui::Id::new(("keys_value", cx.tab)),
+                    egui::Id::unique(("keys_value", cx.tab)),
                     &mut self.value_grid,
                     GridOptions {
                         result: &self.value_result,

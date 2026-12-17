@@ -4,12 +4,12 @@ mod dialogs;
 mod editor;
 mod explorer;
 mod fk;
+mod grid;
 mod history_popup;
 mod modal;
 mod persist;
 mod popup;
 mod rows;
-mod grid;
 mod sessions;
 mod shortcuts;
 mod sign_in;
@@ -21,6 +21,7 @@ mod tx;
 #[cfg(test)]
 mod ui_test;
 mod value_panel;
+mod window;
 mod worker;
 
 use std::sync::{Arc, Mutex};
@@ -42,7 +43,7 @@ pub fn run() -> anyhow::Result<()> {
         }
     };
     let options = eframe::NativeOptions {
-        viewport,
+        viewport: window::frameless(viewport),
         ..Default::default()
     };
     let action = exit_action.clone();

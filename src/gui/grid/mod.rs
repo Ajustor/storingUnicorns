@@ -16,7 +16,7 @@ use crate::engine::nosql::is_absent;
 use crate::engine::ops::rows::detect_system_columns;
 use crate::gui::fk::{self, CellLink, ColumnLink};
 use crate::gui::shortcuts::{hint_here, is_mac, label_here};
-use crate::gui::theme::{ACCENT, ERROR, SUCCESS};
+use crate::gui::theme;
 
 use changes::{PendingEdits, RowRef};
 use selection::{DragMode, Selection};
@@ -137,8 +137,8 @@ const AMBER: Color32 = Color32::from_rgb(0xF2, 0xA6, 0x4C);
 /// Longest text laid out in a cell (the value panel shows it all).
 const MAX_CELL_CHARS: usize = 256;
 
-fn selected_bg() -> Color32 {
-    ACCENT.gamma_multiply(0.22)
+fn selected_bg(ui: &egui::Ui) -> Color32 {
+    unicorns_ui::Palette::of(ui).accent.gamma_multiply(0.22)
 }
 
 /// Shortcuts named in hints (handled by `state::grid_keys` / egui's Copy).
@@ -168,8 +168,8 @@ fn edited_bg() -> Color32 {
     AMBER.gamma_multiply(0.25)
 }
 
-fn new_bg() -> Color32 {
-    SUCCESS.gamma_multiply(0.15)
+fn new_bg(ui: &egui::Ui) -> Color32 {
+    theme::success(ui).gamma_multiply(0.15)
 }
 
 fn plural_rows(n: usize) -> String {
@@ -205,7 +205,7 @@ pub fn display_cell(value: &str) -> &str {
 /// How a document's missing field is shown.
 pub const ABSENT_TEXT: &str = "—";
 
-fn cell_text(value: &str, deleted: bool) -> RichText {
+fn cell_text(ui: &egui::Ui, value: &str, deleted: bool) -> RichText {
     let text = if let (shown, true) = cell_display(value) {
         RichText::new(shown).weak().italics()
     } else {
@@ -215,7 +215,7 @@ fn cell_text(value: &str, deleted: bool) -> RichText {
         }
     };
     if deleted {
-        text.color(ERROR).strikethrough()
+        text.color(theme::error(ui)).strikethrough()
     } else {
         text
     }
@@ -518,10 +518,10 @@ pub fn show(
                                     }
                                 }
                                 if whole_row {
-                                    ui.painter().rect_filled(ui.max_rect(), 0.0, selected_bg());
+                                    ui.painter().rect_filled(ui.max_rect(), 0.0, selected_bg(ui));
                                 }
                                 if is_new {
-                                    ui.add(egui::Label::new(RichText::new(icon::PLUS).color(SUCCESS)).selectable(false));
+                                    ui.add(egui::Label::new(RichText::new(icon::PLUS).color(theme::success(ui))).selectable(false));
                                 } else {
                                     ui.add(egui::Label::new(RichText::new((d + 1).to_string()).weak()).selectable(false));
                                 }
@@ -552,9 +552,9 @@ pub fn show(
                                         }
                                     }
                                     if in_sel {
-                                        ui.painter().rect_filled(rect, 0.0, selected_bg());
+                                        ui.painter().rect_filled(rect, 0.0, selected_bg(ui));
                                     } else if is_new {
-                                        ui.painter().rect_filled(rect, 0.0, new_bg());
+                                        ui.painter().rect_filled(rect, 0.0, new_bg(ui));
                                     } else if edits.is_edited(r, c) {
                                         ui.painter().rect_filled(rect, 0.0, edited_bg());
                                     }
@@ -562,7 +562,7 @@ pub fn show(
                                         Some((er, ec, text)) if *er == r && *ec == c => {
                                             let mut out = egui::TextEdit::singleline(text)
                                                 .id(edit_id)
-                                                .frame(false)
+                                                .frame(egui::Frame::NONE)
                                                 .lock_focus(true)
                                                 .margin(egui::vec2(2.0, 0.0))
                                                 .desired_width(f32::INFINITY)
@@ -584,7 +584,7 @@ pub fn show(
                                             let text = if edits.is_default(r, c) {
                                                 RichText::new("DEFAULT").weak().italics()
                                             } else {
-                                                cell_text(value, deleted)
+                                                cell_text(ui, value, deleted)
                                             };
                                             if let (true, Some(link)) = (active, link) {
                                                 icon_clicked =
@@ -602,7 +602,7 @@ pub fn show(
                                         ui.painter().rect_stroke(
                                             rect.shrink(1.0),
                                             2.0,
-                                            Stroke::new(1.5, ACCENT),
+                                            Stroke::new(1.5, theme::accent(ui)),
                                             StrokeKind::Inside,
                                         );
                                     }
@@ -875,7 +875,7 @@ fn context_menu(ui: &mut egui::Ui, m: &MenuCell, action: &mut Option<CellAction>
     let mut item = |ui: &mut egui::Ui, label: String, a: CellAction| {
         if ui.button(label).clicked() {
             *action = Some(a);
-            ui.close_menu();
+            ui.close();
         }
     };
     if let Some(link) = m.link {
@@ -906,7 +906,7 @@ fn context_menu(ui: &mut egui::Ui, m: &MenuCell, action: &mut Option<CellAction>
                 for (i, label) in m.incoming.iter().enumerate() {
                     if ui.button(label).clicked() {
                         *action = Some(CellAction::Referencing(r, i));
-                        ui.close_menu();
+                        ui.close();
                     }
                 }
             },
@@ -918,7 +918,7 @@ fn context_menu(ui: &mut egui::Ui, m: &MenuCell, action: &mut Option<CellAction>
     let mut item = |ui: &mut egui::Ui, label: String, a: CellAction| {
         if ui.button(label).clicked() {
             *action = Some(a);
-            ui.close_menu();
+            ui.close();
         }
     };
     if m.in_selection {
@@ -1020,7 +1020,7 @@ fn footer(
         if editable {
             // Also the only way to add the first row of an empty table.
             if ui
-                .small_button(RichText::new(icon::PLUS).color(SUCCESS))
+                .small_button(RichText::new(icon::PLUS).color(theme::success(ui)))
                 .on_hover_text(format!("Ajouter une ligne ({})", hint_here(&ADD_ROW)))
                 .clicked()
             {
@@ -1030,7 +1030,7 @@ fn footer(
             if ui
                 .add_enabled(
                     selected.is_some(),
-                    egui::Button::new(RichText::new(icon::MINUS).color(ERROR)).small(),
+                    egui::Button::new(RichText::new(icon::MINUS).color(theme::error(ui))).small(),
                 )
                 .on_hover_text(format!(
                     "Supprimer la ligne sélectionnée ({})",
@@ -1078,7 +1078,7 @@ fn footer(
             return;
         }
         if ui
-            .button(RichText::new(format!("{} Submit", icon::CHECK)).color(SUCCESS))
+            .button(RichText::new(format!("{} Submit", icon::CHECK)).color(theme::success(ui)))
             .on_hover_text(format!(
                 "Appliquer dans une transaction ({})",
                 label_here(&SUBMIT)
@@ -1129,7 +1129,7 @@ mod tests {
             rows,
             ..QueryResult::default()
         };
-        let id = egui::Id::new("grid");
+        let id = egui::Id::unique("grid");
         let mut state = GridState::default();
         let mut d = Driver::new();
         // The focused cell after the frame.
@@ -1213,7 +1213,7 @@ mod tests {
             rows,
             ..QueryResult::default()
         };
-        let id = egui::Id::new("grid");
+        let id = egui::Id::unique("grid");
         let mut state = GridState::default();
         let mut d = Driver::new();
         let mut frame = |d: &mut Driver, events| {
@@ -1292,7 +1292,7 @@ mod tests {
             rows,
             ..QueryResult::default()
         };
-        let id = egui::Id::new("grid");
+        let id = egui::Id::unique("grid");
         let mut state = GridState::default();
         let mut d = Driver::new();
         let mut frame = |d: &mut Driver, events| {

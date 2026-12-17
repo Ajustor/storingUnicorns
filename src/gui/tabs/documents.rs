@@ -15,7 +15,7 @@ use crate::gui::editor::completion::{self, Completion, CompletionSource, Scope};
 use crate::gui::grid::changes::RowRef;
 use crate::gui::grid::{self, GridAction, GridOptions, GridState};
 use crate::gui::status::one_line_label;
-use crate::gui::theme::ERROR;
+use crate::gui::theme;
 use crate::gui::worker::{Event, TabId};
 
 use super::data::{busy_hint, can_leave, page_count, Nav};
@@ -564,7 +564,7 @@ impl DocumentsTab {
             let text = format!("page {} / {total}", page + 1);
             match (&self.count_error, self.total) {
                 (Some(e), _) => {
-                    ui.colored_label(ERROR, format!("{text} {}", icon::WARNING))
+                    ui.colored_label(theme::error(ui), format!("{text} {}", icon::WARNING))
                         .on_hover_text(format!("Comptage impossible : {e}"));
                 }
                 (None, Some(t)) => {
@@ -669,7 +669,7 @@ impl DocumentsTab {
             .spacing([8.0, 4.0])
             .show(ui, |ui| {
                 for (i, (label, hint)) in BARS.iter().enumerate() {
-                    let id = egui::Id::new(("doc_bar", cx.tab, i));
+                    let id = egui::Id::unique(("doc_bar", cx.tab, i));
                     ui.label(RichText::new(*label).strong());
                     let text = &mut self.inputs[i];
                     let completion = &mut self.completions[i];
@@ -704,7 +704,7 @@ impl DocumentsTab {
                     ui.end_row();
                     if let Some((_, e)) = self.bar_error.as_ref().filter(|(b, _)| *b == i) {
                         ui.label("");
-                        ui.colored_label(ERROR, e);
+                        ui.colored_label(theme::error(ui), e);
                         ui.end_row();
                     }
                 }
@@ -771,7 +771,7 @@ impl DocumentsTab {
         };
         let grid_action = grid::show(
             ui,
-            egui::Id::new(("doc_grid", cx.tab)),
+            egui::Id::unique(("doc_grid", cx.tab)),
             &mut self.grid,
             GridOptions {
                 result: &page.result,
@@ -803,7 +803,7 @@ impl DocumentsTab {
                 for (name, stage) in STAGES {
                     if ui.button(name).clicked() {
                         self.pipeline = add_stage(&self.pipeline, stage);
-                        ui.close_menu();
+                        ui.close();
                     }
                 }
             });
@@ -830,7 +830,7 @@ impl DocumentsTab {
                     .copy_text(aggregate_command(&self.coll, &self.pipeline));
             }
         });
-        let id = egui::Id::new(("doc_pipeline", cx.tab));
+        let id = egui::Id::unique(("doc_pipeline", cx.tab));
         let call = collection_call(&self.coll);
         let prefix = format!("{call}.aggregate(");
         let scope = NoSqlScope {
@@ -876,7 +876,7 @@ impl DocumentsTab {
                 ui.label(RichText::new(format!("{} Résultat en lecture seule", icon::LOCK)).weak());
                 let grid_action = grid::show(
                     ui,
-                    egui::Id::new(("doc_agg_grid", cx.tab)),
+                    egui::Id::unique(("doc_agg_grid", cx.tab)),
                     &mut self.agg_grid,
                     GridOptions {
                         result: &page.result,
@@ -914,11 +914,11 @@ impl DocumentsTab {
 
 fn error_frame(ui: &mut egui::Ui, e: &str) {
     egui::Frame::new()
-        .fill(ERROR.gamma_multiply(0.18))
+        .fill(theme::error(ui).gamma_multiply(0.18))
         .inner_margin(egui::Margin::symmetric(8, 4))
         .show(ui, |ui| {
             ui.set_width(ui.available_width());
-            one_line_label(ui, &format!("{} {e}", icon::WARNING), ERROR);
+            one_line_label(ui, &format!("{} {e}", icon::WARNING), theme::error(ui));
         });
 }
 

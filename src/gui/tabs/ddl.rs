@@ -7,7 +7,7 @@ use egui_phosphor::regular as icon;
 
 use crate::engine::db::utils::display_qualified;
 use crate::gui::editor::HighlightCache;
-use crate::gui::theme::ERROR;
+use crate::gui::theme;
 use crate::gui::worker::Event;
 
 pub struct DdlTab {
@@ -60,13 +60,14 @@ impl DdlTab {
                 ui.spinner();
             }
             Some(Err(e)) => {
-                ui.colored_label(ERROR, e);
+                ui.colored_label(theme::error(ui), e);
             }
             Some(Ok(sql)) => {
                 let highlight = &mut self.highlight;
-                let mut layouter = |ui: &egui::Ui, text: &str, wrap_width: f32| -> Arc<Galley> {
-                    highlight.layout(ui, text, &[], wrap_width)
-                };
+                let mut layouter =
+                    |ui: &egui::Ui, text: &dyn egui::TextBuffer, wrap_width: f32| -> Arc<Galley> {
+                        highlight.layout(ui, text.as_str(), &[], wrap_width)
+                    };
                 egui::ScrollArea::both()
                     .auto_shrink([false, false])
                     .show(ui, |ui| {

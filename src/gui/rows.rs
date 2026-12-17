@@ -10,7 +10,7 @@ use std::hash::Hash;
 pub fn fixed_row<R>(
     ui: &mut egui::Ui,
     height: f32,
-    salt: impl Hash,
+    salt: impl Hash + std::fmt::Debug,
     add: impl FnOnce(&mut egui::Ui, egui::Rect) -> R,
 ) -> R {
     let (rect, _) = ui.allocate_exact_size(

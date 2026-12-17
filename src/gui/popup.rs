@@ -43,7 +43,7 @@ pub fn combo_width<S: AsRef<str>>(ui: &egui::Ui, labels: impl IntoIterator<Item 
     let widths: Vec<f32> = labels
         .into_iter()
         .map(|l| {
-            ui.fonts(|f| {
+            ui.ctx().fonts_mut(|f| {
                 f.layout_no_wrap(l.as_ref().to_owned(), font.clone(), egui::Color32::WHITE)
                     .size()
                     .x
@@ -105,6 +105,7 @@ pub fn selectable_row(ui: &mut egui::Ui, selected: bool, height: f32) -> (Respon
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::gui::ui_test::TestRun as _;
 
     #[test]
     fn modal_width_is_comfortable_but_bounded() {
@@ -141,20 +142,22 @@ mod tests {
     fn combo_width_fits_the_longest_label() {
         let ctx = egui::Context::default();
         let mut widths = (0.0, 0.0, 0.0);
-        let _ = ctx.run(Default::default(), |ctx| {
-            egui::CentralPanel::default().show(ctx, |ui| {
-                let font = TextStyle::Button.resolve(ui.style());
-                let long = "Azure AD interactif (navigateur)";
-                let text = ui.fonts(|f| {
-                    f.layout_no_wrap(long.into(), font, egui::Color32::WHITE)
-                        .size()
-                        .x
+        let _ = ctx.run_test(Default::default(), |ctx| {
+            ctx.root_ui(|root| {
+                egui::CentralPanel::default().show(root, |ui| {
+                    let font = TextStyle::Button.resolve(ui.style());
+                    let long = "Azure AD interactif (navigateur)";
+                    let text = ui.ctx().fonts_mut(|f| {
+                        f.layout_no_wrap(long.into(), font, egui::Color32::WHITE)
+                            .size()
+                            .x
+                    });
+                    widths = (
+                        combo_width(ui, ["SQL Auth", long, "Azure CLI"]),
+                        combo_width(ui, ["a"]),
+                        text,
+                    );
                 });
-                widths = (
-                    combo_width(ui, ["SQL Auth", long, "Azure CLI"]),
-                    combo_width(ui, ["a"]),
-                    text,
-                );
             });
         });
         let (fitted, short, text) = widths;

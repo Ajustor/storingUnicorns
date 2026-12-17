@@ -8,7 +8,7 @@ use crate::engine::ops::query::editable_table;
 use crate::engine::sql::statements::extract_table_from_query;
 use crate::gui::grid::{self, GridAction, GridOptions};
 use crate::gui::rows::fixed_row;
-use crate::gui::theme::{ACCENT, ERROR};
+use crate::gui::theme;
 
 use super::{read_only_hint, ConsoleAction, ConsoleContext, ConsoleTab, ResultTab};
 
@@ -44,7 +44,7 @@ impl ConsoleTab {
                     self.active_result = i;
                 }
                 let pin = if r.pinned {
-                    RichText::new(icon::PUSH_PIN).color(ACCENT)
+                    RichText::new(icon::PUSH_PIN).color(theme::accent(ui))
                 } else {
                     RichText::new(icon::PUSH_PIN).weak()
                 };
@@ -67,7 +67,7 @@ impl ConsoleTab {
             }
             let errors = self.log.iter().rev().take_while(|l| !l.ok).count();
             let label = if errors > 0 {
-                RichText::new(format!("{} Sortie", icon::LIST_BULLETS)).color(ERROR)
+                RichText::new(format!("{} Sortie", icon::LIST_BULLETS)).color(theme::error(ui))
             } else {
                 RichText::new(format!("{} Sortie", icon::LIST_BULLETS))
             };
@@ -122,7 +122,11 @@ impl ConsoleTab {
                     fixed_row(ui, row_height, i, |ui, _| {
                         ui.label(RichText::new(&line.time).weak());
                         let msg = RichText::new(&line.message);
-                        ui.label(if line.ok { msg } else { msg.color(ERROR) });
+                        ui.label(if line.ok {
+                            msg
+                        } else {
+                            msg.color(theme::error(ui))
+                        });
                         if !line.sql.is_empty() {
                             let r = ui
                                 .add(
@@ -161,7 +165,7 @@ fn result_view(
                 icon::WARNING
             )
         };
-        ui.colored_label(ERROR, text);
+        ui.colored_label(theme::error(ui), text);
     }
     if let Some(Source::Key { db, key, kind }) = &r.source {
         let mut open = None;
@@ -250,6 +254,7 @@ mod tests {
 
     use super::*;
     use crate::gui::tabs::console::LogLine;
+    use crate::gui::ui_test::TestRun as _;
 
     /// "Sortie" with 2 000 lines, idle frames.
     /// `cargo test --release -- --ignored bench_console_log --nocapture`
@@ -274,9 +279,11 @@ mod tests {
                 )),
                 ..Default::default()
             };
-            let out = ctx.run(input, |ctx| {
-                egui::CentralPanel::default().show(ctx, |ui| {
-                    std::hint::black_box(c.log_view(ui, egui::Id::new("bench")));
+            let out = ctx.run_test(input, |ctx| {
+                ctx.root_ui(|root| {
+                    egui::CentralPanel::default().show(root, |ui| {
+                        std::hint::black_box(c.log_view(ui, egui::Id::unique("bench")));
+                    });
                 });
             });
             std::hint::black_box(ctx.tessellate(out.shapes, out.pixels_per_point));

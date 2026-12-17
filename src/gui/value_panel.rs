@@ -13,7 +13,7 @@ use super::fk::{self, CellLink, ColumnLink, RowState};
 use super::grid::changes::{PendingEdits, RowRef};
 use super::tabs::data::{busy_hint, DataAction};
 use super::tabs::{TabId, TabKind, Tabs};
-use super::theme::{ACCENT, ERROR};
+use super::theme;
 
 /// Warnings of the preview (several matching rows).
 const AMBER: egui::Color32 = egui::Color32::from_rgb(0xF2, 0xA6, 0x4C);
@@ -259,7 +259,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
             fk::fk_badge(ui, &l.tooltip());
         }
         if panel.json {
-            ui.label(RichText::new("JSON").small().color(ACCENT))
+            ui.label(RichText::new("JSON").small().color(theme::accent(ui)))
                 .on_hover_text("Affiché indenté, écrit compact");
         }
     });
@@ -327,7 +327,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
         });
     }
     if let Some(e) = &panel.error {
-        ui.colored_label(ERROR, e);
+        ui.colored_label(theme::error(ui), e);
     }
     // A document's object / array cell: indented, in shell syntax.
     let nested = (!panel.json)
@@ -566,11 +566,11 @@ fn preview_ui(app: &App, ui: &mut egui::Ui) -> Option<PreviewAction> {
             });
         }
         RowState::Failed(e) => {
-            ui.colored_label(ERROR, e);
+            ui.colored_label(theme::error(ui), e);
         }
         RowState::Missing => {
             let notice = step.state.notice().unwrap_or_default();
-            ui.colored_label(ERROR, format!("{} {notice}", icon::LINK_BREAK));
+            ui.colored_label(theme::error(ui), format!("{} {notice}", icon::LINK_BREAK));
         }
         RowState::Found { result, many } => {
             if let (true, Some(notice)) = (*many, step.state.notice()) {

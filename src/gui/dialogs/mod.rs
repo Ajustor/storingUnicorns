@@ -96,9 +96,20 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
         return;
     };
     let mut keep = true;
+    // The update window is its own modal (`unicorns-ui`'s, with a banner).
+    if let Dialog::Update = dialog {
+        let state = &app.updater.state;
+        if let Some(action) = update::window(ctx, state, crate::updater::current_version()) {
+            keep = apply(app, ctx, &mut dialog, Effect::Update(action));
+        }
+        if keep && app.dialog.is_none() {
+            app.dialog = Some(dialog);
+        }
+        return;
+    }
     // Each dialog sizes itself (`modal::ModalSize`).
-    let modal =
-        egui::Modal::new(egui::Id::new("dialog")).show(ctx, |ui| dialog_ui(app, ui, &mut dialog));
+    let modal = crate::gui::modal::modal(ctx, egui::Id::unique("dialog"))
+        .show(ctx, |ui| dialog_ui(app, ui, &mut dialog));
     // Escape or a click outside cancels the dialog.
     let outside = modal.should_close();
     if let Some(answer) = settle(modal.inner, outside) {
@@ -145,8 +156,6 @@ enum Answer {
     StartBatch,
     /// Create / rename the folder of the prompt.
     Folder,
-    /// A button of the update modal.
-    Update(UpdateAction),
     /// The primary button of a NoSQL form (prompt, new key, JSON editor,
     /// export / import).
     FormOk,
@@ -300,8 +309,8 @@ fn dialog_ui(app: &mut App, ui: &mut egui::Ui, dialog: &mut Dialog) -> ModalResp
         }
         Dialog::Structure(d) => structure::ui(app, ui, d).map(Answer::Structure),
         Dialog::Folder(prompt) => prompt.ui(ui).map(|()| Answer::Folder),
-        Dialog::Update => update::ui(ui, &app.updater.state, crate::updater::current_version())
-            .map(Answer::Update),
+        // Drawn by `show` before the standard modal.
+        Dialog::Update => ModalResponse::None,
         Dialog::ConfirmNoSqlRun { warnings, .. } => {
             nosql::warnings_ui(ui, warnings).map(|()| Answer::Confirm)
         }
@@ -423,7 +432,6 @@ fn effect(dialog: &Dialog, answer: Option<Answer>) -> Effect {
         },
         (Dialog::Batch(b), Some(StartBatch)) => b.start().map_or(Effect::Nothing, Effect::Batch),
         (Dialog::Folder(_), Some(Answer::Folder)) => Effect::Folder,
-        (Dialog::Update, Some(Answer::Update(a))) => Effect::Update(Some(a)),
         (Dialog::Update, None) => Effect::Update(None),
         (Dialog::ConfirmNoSqlRun { id, kind, .. }, Some(Confirm)) => {
             Effect::RunNoSql(*id, kind.clone())
@@ -767,16 +775,6 @@ mod tests {
             0,
         )));
         assert_eq!(effect(&batch, Some(Answer::FormOk)), Effect::Nothing);
-    }
-
-    #[test]
-    fn update_modal_buttons_and_closing() {
-        assert_eq!(
-            effect(&Dialog::Update, Some(Answer::Update(UpdateAction::Install))),
-            Effect::Update(Some(UpdateAction::Install))
-        );
-        // Plus tard / Fermer / ×: the updater puts the update off.
-        assert_eq!(effect(&Dialog::Update, None), Effect::Update(None));
     }
 
     #[test]

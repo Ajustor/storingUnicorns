@@ -15,7 +15,7 @@ use crate::engine::services::export_import::{find_batch_csv, safe_file_stem, Exp
 
 use super::super::app::App;
 use super::super::modal::{self, MessageKind, ModalButton, ModalResponse, ModalSize, ModalSpec};
-use super::super::theme::ERROR;
+use super::super::theme;
 use super::Dialog;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -223,7 +223,7 @@ pub fn confirm_truncate_ui(
             ui.add_space(4.0);
             ui.label(
                 RichText::new("Toutes les lignes des tables suivantes seront supprimées :")
-                    .color(ERROR),
+                    .color(theme::error(ui)),
             );
             for t in tables {
                 ui.label(format!("• {}", display_qualified(t)));

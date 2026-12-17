@@ -14,7 +14,7 @@ use super::super::app::App;
 use super::super::fk;
 use super::super::modal::{self, MessageKind, ModalButton, ModalResponse, ModalSize, ModalSpec};
 use super::super::status;
-use super::super::theme::ERROR;
+use super::super::theme;
 use super::Dialog;
 
 /// One pending change of the structure dialog.
@@ -285,13 +285,13 @@ fn body(ui: &mut egui::Ui, d: &mut StructureDialog, content: Content) {
     ui.add_space(6.0);
     match content {
         Content::NotConnected => {
-            ui.colored_label(ERROR, status::not_connected(&d.connection));
+            ui.colored_label(theme::error(ui), status::not_connected(&d.connection));
         }
         Content::Loading => {
             ui.spinner();
         }
         Content::Error(e) => {
-            ui.colored_label(ERROR, e);
+            ui.colored_label(theme::error(ui), e);
         }
         Content::Columns { details, sqlite } => {
             egui::ScrollArea::vertical()
@@ -346,7 +346,7 @@ fn body(ui: &mut egui::Ui, d: &mut StructureDialog, content: Content) {
                     "{} Supprimer la colonne {name} et toutes ses données ?",
                     icon::WARNING
                 ))
-                .color(ERROR),
+                .color(theme::error(ui)),
             );
         }
     }
@@ -481,7 +481,7 @@ impl ColumnsGrid<'_> {
                     });
                 }
                 if ui
-                    .small_button(RichText::new(icon::TRASH).color(ERROR))
+                    .small_button(RichText::new(icon::TRASH).color(theme::error(ui)))
                     .on_hover_text("Supprimer")
                     .clicked()
                 {
@@ -547,7 +547,7 @@ fn links_sections(
     ui.add_space(8.0);
     ui.strong("Référencée par");
     if let Some(e) = &d.incoming_error {
-        ui.colored_label(ERROR, e);
+        ui.colored_label(theme::error(ui), e);
     } else if d.incoming.is_empty() {
         ui.label(RichText::new("Aucune table").weak());
     }
@@ -560,6 +560,7 @@ fn links_sections(
 mod tests {
     use super::*;
     use crate::gui::modal::ButtonKind;
+    use crate::gui::ui_test::TestRun as _;
 
     #[test]
     fn edit_builds_the_right_modification() {
@@ -697,12 +698,12 @@ mod tests {
                 events,
                 ..Default::default()
             };
-            let _ = ctx.run(input, |ctx| {
+            let _ = ctx.run_test(input, |ctx| {
                 let content = Content::Columns {
                     details: &details,
                     sqlite: false,
                 };
-                last = egui::Modal::new(egui::Id::new("dialog"))
+                last = egui::Modal::new(egui::Id::unique("dialog"))
                     .show(ctx, |ui| draw(ui, d, content))
                     .inner;
             });

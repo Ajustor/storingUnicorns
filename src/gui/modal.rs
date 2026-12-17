@@ -349,7 +349,7 @@ fn first_frame(ui: &egui::Ui, title: &str) -> bool {
 /// focus in egui: it would get the keys meant for the modal, and Enter
 /// would not reach the footer. Take it away (not while a popup, which has
 /// its own layer, is open).
-fn release_focus_behind(ui: &egui::Ui) {
+pub fn release_focus_behind(ui: &egui::Ui) {
     let ctx = ui.ctx();
     let Some(id) = ctx.memory(|m| m.focused()) else {
         return;

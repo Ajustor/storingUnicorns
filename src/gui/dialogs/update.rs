@@ -233,6 +233,9 @@ fn body(ui: &mut egui::Ui, v: &View) -> Option<Option<UpdateAction>> {
         ui.add_space(4.0);
         ui.hyperlink_to(format!("{} Voir sur la page", icon::ARROW_SQUARE_OUT), url);
     }
+    // The version chip or the banner's button that opened the window keeps
+    // the focus behind it: taken away, so that Enter reaches the window.
+    crate::gui::modal::release_focus_behind(ui);
     dialog::buttons(ui, |ui| {
         let mut answer = None;
         let (main, faded): (Vec<_>, Vec<_>) = v
@@ -739,6 +742,35 @@ mod tests {
         }
         assert!(d.button("Continuer en arrière-plan").is_some());
         assert!(d.button("Mettre à jour").is_none());
+    }
+
+    /// Opened from the status bar, whose button keeps the focus: Enter
+    /// still installs.
+    #[test]
+    fn enter_installs_even_with_a_widget_focused_behind() {
+        use crate::gui::ui_test::{key, Driver};
+        let state = UpdateState::Available(info(""));
+        let mut d = Driver::new();
+        let behind = egui::Id::unique("version chip");
+        d.ctx.memory_mut(|m| m.request_focus(behind));
+        let mut answers = vec![];
+        for events in [vec![], vec![], vec![key(egui::Key::Enter)]] {
+            answers.push(d.window(events, |ctx| {
+                egui::Area::new(behind).show(ctx, |ui| {
+                    let r = ui.add(egui::Button::new("v99.0.1"));
+                    if ctx.memory(|m| m.focused().is_none()) && answers_is_first(ctx) {
+                        r.request_focus();
+                    }
+                });
+                window_for(ctx, &state)
+            }));
+        }
+        assert_eq!(answers[2], Some(Some(UpdateAction::Install)));
+    }
+
+    /// Only the first frame focuses the widget behind (as a click would).
+    fn answers_is_first(ctx: &egui::Context) -> bool {
+        ctx.cumulative_pass_nr() == 0
     }
 
     #[test]

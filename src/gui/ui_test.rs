@@ -45,6 +45,26 @@ impl Driver {
         result.expect("one pass")
     }
 
+    /// Run one frame with `events`, `f` drawing with the context (a window
+    /// that is its own modal, as `update::window`); what `f` returned.
+    pub fn window<R>(&mut self, events: Vec<Event>, f: impl FnOnce(&egui::Context) -> R) -> R {
+        let input = RawInput {
+            screen_rect: Some(Rect::from_min_size(Pos2::ZERO, egui::vec2(1280.0, 800.0))),
+            events,
+            focused: true,
+            ..Default::default()
+        };
+        let mut f = Some(f);
+        let mut result = None;
+        let out = self.ctx.run_test(input, |ctx| {
+            if let Some(f) = f.take() {
+                result = Some(f(ctx));
+            }
+        });
+        self.out = Some(out);
+        result.expect("one pass")
+    }
+
     /// Run one frame with `events`, `f` drawing in a bottom panel like the
     /// status bar; what `f` returned.
     pub fn panel<R>(&mut self, events: Vec<Event>, f: impl FnOnce(&mut egui::Ui) -> R) -> R {

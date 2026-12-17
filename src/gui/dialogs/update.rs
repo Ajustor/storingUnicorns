@@ -1,21 +1,24 @@
-//! « Mise à jour »: the whole update flow in one modal, opened from the
+//! « Mise à jour »: the whole update flow in one window, opened from the
 //! version in the status bar (or the banner of an update found at
 //! startup): check, release notes, install, restart. It follows the
-//! `Updater`'s state live; closing it never stops a download.
+//! `Updater`'s state live; closing it never stops a download. It has the
+//! look of browsingUnicorns' update window (`unicorns-ui`'s `Dialog` with
+//! a banner).
 
 use egui::text::LayoutJob;
-use egui::{Align, FontSelection, RichText};
+use egui::{Align, Button, FontSelection, RichText};
 use egui_phosphor::regular as icon;
+use unicorns_ui::dialog::{self, Dialog};
+use unicorns_ui::kit;
+use unicorns_ui::Palette;
 
-use super::Dialog;
+use super::Dialog as AppDialog;
 use crate::gui::app::App;
-use crate::gui::modal::{self, MessageKind, ModalButton, ModalResponse, ModalSize, ModalSpec};
+use crate::gui::modal::{ButtonKind, ModalButton};
 use crate::updater::UpdateState;
 
-pub const TITLE: &str = "Mise à jour";
-
-/// Buttons of the modal (closing it — Plus tard, Fermer, Continuer en
-/// arrière-plan, ×, Escape — is the cancel).
+/// Buttons of the window (closing it — Plus tard, Fermer, Continuer en
+/// arrière-plan, Escape, a click beside it — is the cancel).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum UpdateAction {
     Install,
@@ -24,9 +27,13 @@ pub enum UpdateAction {
     Retry,
 }
 
-/// What the modal shows for one state of the updater.
+/// What the window shows for one state of the updater.
 #[derive(Debug, PartialEq)]
 pub struct View {
+    /// The banner: its icon, title and subtitle (the versions).
+    pub icon: &'static str,
+    pub title: &'static str,
+    pub subtitle: String,
     /// A spinner before `text` (checking, downloading).
     pub busy: bool,
     pub text: String,
@@ -35,16 +42,25 @@ pub struct View {
     /// Release notes (Markdown) and download page of an available update.
     pub notes: Option<String>,
     pub page_url: Option<String>,
-    /// Error line above the footer.
+    /// Error line under `text`.
     pub error: Option<String>,
     /// Label of the closing button.
     pub cancel: &'static str,
+    /// The main buttons (rightmost), then the faded ones after the cancel.
     pub buttons: Vec<ModalButton<UpdateAction>>,
 }
 
 impl View {
-    fn new(text: String, cancel: &'static str) -> Self {
+    fn new(
+        (icon, title): (&'static str, &'static str),
+        subtitle: String,
+        text: String,
+        cancel: &'static str,
+    ) -> Self {
         Self {
+            icon,
+            title,
+            subtitle,
             busy: false,
             text,
             hint: None,
@@ -57,14 +73,27 @@ impl View {
     }
 }
 
-/// The modal's content for `state`, `current` being the running version.
+/// « 0.24.0 → 0.25.0 ».
+fn versions(current: &str, new: &impl std::fmt::Display) -> String {
+    format!("{current}  {}  {new}", icon::ARROW_RIGHT)
+}
+
+/// The window's content for `state`, `current` being the running version.
 pub fn view(state: &UpdateState, current: &str) -> View {
+    let running = format!("Version actuelle : {current}");
     match state {
         UpdateState::Idle | UpdateState::Checking => View {
             busy: true,
-            ..View::new("Recherche d'une mise à jour…".into(), "Fermer")
+            ..View::new(
+                (icon::MAGNIFYING_GLASS, "Mise à jour"),
+                running,
+                "Recherche d'une mise à jour…".into(),
+                "Fermer",
+            )
         },
         UpdateState::UpToDate => View::new(
+            (icon::CHECK_CIRCLE, "Vous êtes à jour"),
+            running,
             format!("Vous utilisez la dernière version ({current})."),
             "Fermer",
         ),
@@ -72,15 +101,17 @@ pub fn view(state: &UpdateState, current: &str) -> View {
             notes: Some(info.notes.clone()),
             page_url: Some(info.page_url.clone()),
             buttons: vec![
-                ModalButton::primary("Installer", UpdateAction::Install),
+                ModalButton::primary(
+                    format!("{} Mettre à jour", icon::ARROW_CIRCLE_UP),
+                    UpdateAction::Install,
+                ),
                 ModalButton::secondary("Ignorer cette version", UpdateAction::Skip)
                     .hint("Ne plus proposer cette version au démarrage"),
             ],
             ..View::new(
-                format!(
-                    "La version {} est disponible (vous avez {current}).",
-                    info.version
-                ),
+                (icon::GIFT, "Une nouvelle version est là"),
+                versions(current, &info.version),
+                format!("Nouveau dans la {}", info.version),
                 "Plus tard",
             )
         },
@@ -88,6 +119,8 @@ pub fn view(state: &UpdateState, current: &str) -> View {
             busy: true,
             hint: Some("Vous pouvez fermer cette fenêtre : le téléchargement continue."),
             ..View::new(
+                (icon::DOWNLOAD_SIMPLE, "Mise à jour en cours…"),
+                versions(current, &info.version),
                 format!("Téléchargement de la version {}…", info.version),
                 "Continuer en arrière-plan",
             )
@@ -95,10 +128,12 @@ pub fn view(state: &UpdateState, current: &str) -> View {
         UpdateState::Ready(info) => View {
             hint: Some("« Plus tard » : la mise à jour s'appliquera à la fermeture."),
             buttons: vec![ModalButton::primary(
-                "Redémarrer maintenant",
+                format!("{} Redémarrer maintenant", icon::ARROW_CLOCKWISE),
                 UpdateAction::Restart,
             )],
             ..View::new(
+                (icon::ROCKET_LAUNCH, "Prête à redémarrer"),
+                versions(current, &info.version),
                 format!(
                     "La version {} est installée. Redémarrez pour l'utiliser.",
                     info.version
@@ -108,13 +143,21 @@ pub fn view(state: &UpdateState, current: &str) -> View {
         },
         UpdateState::Failed(e) => View {
             error: Some(e.clone()),
-            buttons: vec![ModalButton::primary("Réessayer", UpdateAction::Retry)],
-            ..View::new("La mise à jour a échoué.".into(), "Fermer")
+            buttons: vec![ModalButton::primary(
+                format!("{} Réessayer", icon::ARROW_CLOCKWISE),
+                UpdateAction::Retry,
+            )],
+            ..View::new(
+                (icon::WARNING_CIRCLE, "La mise à jour a échoué"),
+                running,
+                "La mise à jour n'a pas pu se faire.".into(),
+                "Fermer",
+            )
         },
     }
 }
 
-/// Whether opening the modal on `state` starts a check: nothing found
+/// Whether opening the window on `state` starts a check: nothing found
 /// (yet) or the last check / download failed. A found, downloading or
 /// ready update is shown as it is.
 pub fn needs_check(state: &UpdateState) -> bool {
@@ -124,44 +167,101 @@ pub fn needs_check(state: &UpdateState) -> bool {
     )
 }
 
-/// Open the modal (checking first when [`needs_check`]).
+/// Open the window (checking first when [`needs_check`]).
 pub fn open(app: &mut App) {
     if needs_check(&app.updater.state) {
         app.updater.check(true, None);
     }
-    app.dialog = Some(Dialog::Update);
+    app.dialog = Some(AppDialog::Update);
 }
 
-/// Draw the modal for `state`.
-pub fn ui(ui: &mut egui::Ui, state: &UpdateState, current: &str) -> ModalResponse<UpdateAction> {
+/// The window's width, its banner's (points).
+const WINDOW_WIDTH: f32 = 460.0;
+/// Highest the release notes grow before they scroll.
+const NOTES_HEIGHT: f32 = 260.0;
+
+/// Draw the window for `state`: `None` while it stays open, `Some(None)`
+/// once closed (its closing button, Escape, a click beside it), and
+/// `Some(Some(action))` for its other buttons.
+pub fn window(
+    ctx: &egui::Context,
+    state: &UpdateState,
+    current: &str,
+) -> Option<Option<UpdateAction>> {
     let v = view(state, current);
-    let mut spec = ModalSpec::new(TITLE, ModalSize::Medium).icon(icon::ARROW_CIRCLE_UP);
-    spec.cancel = Some(v.cancel);
-    modal::show(
-        ui,
-        spec,
-        |ui| {
-            ui.horizontal(|ui| {
-                if v.busy {
-                    ui.spinner();
-                }
-                ui.label(&v.text);
-            });
-            if let Some(hint) = v.hint {
-                ui.label(RichText::new(hint).weak().small());
+    let response = Dialog::new("update window", v.title)
+        .icon(v.icon)
+        .subtitle(&v.subtitle)
+        .width(WINDOW_WIDTH - 2.0 * f32::from(dialog::MARGIN))
+        .banner()
+        .show(ctx, |ui| body(ui, &v));
+    match response.inner {
+        None if response.dismissed => Some(None),
+        answer => answer,
+    }
+}
+
+/// What the window says and its buttons, on the right: the main one
+/// rightmost, then the closing one, then the faded ones.
+fn body(ui: &mut egui::Ui, v: &View) -> Option<Option<UpdateAction>> {
+    let p = Palette::of(ui);
+    ui.horizontal(|ui| {
+        if v.busy {
+            ui.spinner();
+        }
+        let text = RichText::new(&v.text);
+        ui.label(if v.notes.is_some() { text.strong() } else { text });
+    });
+    if let Some(hint) = v.hint {
+        ui.label(RichText::new(hint).weak());
+    }
+    if let Some(error) = &v.error {
+        ui.add(egui::Label::new(RichText::new(error).color(p.error)).wrap());
+    }
+    if let Some(notes) = &v.notes {
+        ui.add_space(4.0);
+        egui::ScrollArea::vertical()
+            .max_height(NOTES_HEIGHT)
+            .auto_shrink([false, true])
+            .show(ui, |ui| notes_ui(ui, notes));
+    }
+    if let Some(url) = &v.page_url {
+        ui.add_space(4.0);
+        ui.hyperlink_to(format!("{} Voir sur la page", icon::ARROW_SQUARE_OUT), url);
+    }
+    dialog::buttons(ui, |ui| {
+        let mut answer = None;
+        let (main, faded): (Vec<_>, Vec<_>) = v
+            .buttons
+            .iter()
+            .partition(|b| b.kind == ButtonKind::Primary);
+        for b in main {
+            let r = kit::primary_button(ui, b.label.as_str(), b.enabled);
+            // Enter installs (restarts, retries) unless Tab moved on.
+            if ui.memory(|m| m.focused().is_none()) {
+                r.request_focus();
             }
-            if let Some(notes) = &v.notes {
-                ui.add_space(8.0);
-                notes_ui(ui, notes);
+            if r.clicked() {
+                answer = Some(Some(b.action));
             }
-            if let Some(url) = &v.page_url {
-                ui.add_space(8.0);
-                ui.hyperlink_to(format!("{} Voir sur la page", icon::ARROW_SQUARE_OUT), url);
+        }
+        if ui.button(v.cancel).clicked() {
+            answer = Some(None);
+        }
+        for b in faded {
+            let mut r = ui.add_enabled(
+                b.enabled,
+                Button::new(RichText::new(&b.label).weak()).frame(false),
+            );
+            if let Some(hint) = &b.hint {
+                r = r.on_hover_text(hint);
             }
-        },
-        v.error.as_deref().map(|e| (MessageKind::Error, e)),
-        &v.buttons,
-    )
+            if r.clicked() {
+                answer = Some(Some(b.action));
+            }
+        }
+        answer
+    })
 }
 
 /// Do `action` (`None`: the modal was closed); whether the modal stays
@@ -358,7 +458,24 @@ fn job(ui: &egui::Ui, spans: &[Span], strong: bool) -> LayoutJob {
     job
 }
 
-/// The release notes, readable: headings strong, bullets indented.
+/// The colour of a notes section's chip, by its title: green for what was
+/// added, amber for fixes, red for removals, cyan for the rest (as
+/// browsingUnicorns).
+pub fn section_color(p: &Palette, title: &str) -> egui::Color32 {
+    let title = title.to_lowercase();
+    if ["ajout", "nouveau", "add"].iter().any(|w| title.starts_with(w)) {
+        p.success
+    } else if ["correct", "corrig", "fix"].iter().any(|w| title.starts_with(w)) {
+        p.warning
+    } else if ["retir", "supprim", "remov"].iter().any(|w| title.starts_with(w)) {
+        p.error
+    } else {
+        p.cyan
+    }
+}
+
+/// The release notes, as browsingUnicorns': each section's chip, then its
+/// bullets in the accent.
 fn notes_ui(ui: &mut egui::Ui, md: &str) {
     let blocks = blocks(md);
     if blocks.is_empty() {
@@ -371,12 +488,15 @@ fn notes_ui(ui: &mut egui::Ui, md: &str) {
                 if i > 0 {
                     ui.add_space(6.0);
                 }
-                ui.label(job(ui, spans, true));
+                let title: String = spans.iter().map(|s| s.text.as_str()).collect();
+                let color = section_color(&Palette::of(ui), &title);
+                kit::chip(ui, &title, color);
             }
             Block::Item { depth, spans } => {
                 ui.horizontal_top(|ui| {
-                    ui.add_space(8.0 + 16.0 * *depth as f32);
-                    ui.label(if *depth == 0 { "•" } else { "◦" });
+                    ui.add_space(4.0 + 14.0 * *depth as f32);
+                    let dot = if *depth == 0 { "•" } else { "◦" };
+                    ui.label(RichText::new(dot).color(kit::accent_text(ui)));
                     ui.add(egui::Label::new(job(ui, spans, false)).wrap());
                 });
             }
@@ -405,8 +525,17 @@ mod tests {
             .unwrap()
     }
 
+    /// The buttons' labels, without their icon.
     fn labels(v: &View) -> Vec<&str> {
-        v.buttons.iter().map(|b| b.label.as_str()).collect()
+        v.buttons
+            .iter()
+            .map(|b| {
+                b.label
+                    .split_once(' ')
+                    .filter(|(glyph, _)| !glyph.is_ascii())
+                    .map_or(b.label.as_str(), |(_, label)| label)
+            })
+            .collect()
     }
 
     #[test]
@@ -417,9 +546,11 @@ mod tests {
             assert_eq!(v.text, "Recherche d'une mise à jour…");
             assert_eq!(v.cancel, "Fermer");
             assert!(v.buttons.is_empty());
+            assert_eq!(v.subtitle, "Version actuelle : 99.0.1");
         }
         let v = view(&UpdateState::UpToDate, "99.0.1");
         assert!(!v.busy);
+        assert_eq!(v.title, "Vous êtes à jour");
         assert_eq!(v.text, "Vous utilisez la dernière version (99.0.1).");
         assert_eq!(v.cancel, "Fermer");
         assert!(v.buttons.is_empty());
@@ -428,14 +559,15 @@ mod tests {
     #[test]
     fn available_shows_notes_page_and_choices() {
         let v = view(&UpdateState::Available(info("### Corrections")), "99.0.1");
-        assert_eq!(
-            v.text,
-            "La version 99.0.2 est disponible (vous avez 99.0.1)."
-        );
+        assert_eq!(v.title, "Une nouvelle version est là");
+        assert_eq!(v.icon, icon::GIFT);
+        assert_eq!(v.subtitle, format!("99.0.1  {}  99.0.2", icon::ARROW_RIGHT));
+        assert_eq!(v.text, "Nouveau dans la 99.0.2");
         assert_eq!(v.notes.as_deref(), Some("### Corrections"));
         assert_eq!(v.page_url.as_deref(), Some("https://p/"));
-        assert_eq!(labels(&v), ["Installer", "Ignorer cette version"]);
-        assert_eq!(v.buttons[0].kind, modal::ButtonKind::Primary);
+        assert_eq!(labels(&v), ["Mettre à jour", "Ignorer cette version"]);
+        assert_eq!(v.buttons[0].kind, ButtonKind::Primary);
+        assert_eq!(v.buttons[1].kind, ButtonKind::Secondary);
         assert_eq!(v.buttons[0].action, UpdateAction::Install);
         assert_eq!(v.buttons[1].action, UpdateAction::Skip);
         assert_eq!(v.cancel, "Plus tard");
@@ -456,7 +588,7 @@ mod tests {
             "La version 99.0.2 est installée. Redémarrez pour l'utiliser."
         );
         assert_eq!(labels(&v), ["Redémarrer maintenant"]);
-        assert_eq!(v.buttons[0].kind, modal::ButtonKind::Primary);
+        assert_eq!(v.buttons[0].kind, ButtonKind::Primary);
         assert_eq!(v.buttons[0].action, UpdateAction::Restart);
         assert_eq!(v.cancel, "Plus tard");
 
@@ -568,28 +700,45 @@ mod tests {
     }
 
     #[test]
-    fn modal_answers_with_its_buttons() {
-        use crate::gui::ui_test::{click, Driver};
-        let state = UpdateState::Available(info("- un\n- deux"));
+    fn the_window_answers_with_its_buttons() {
+        use crate::gui::ui_test::{click, key, Driver};
+        let state = UpdateState::Available(info("### Ajouts\n\n- un\n- deux"));
         let mut d = Driver::new();
-        // The first frame only sizes the modal.
+        // The first frame only sizes the window.
         for _ in 0..2 {
-            d.modal(vec![], |ui| ui_for(ui, &state));
+            d.window(vec![], |ctx| window_for(ctx, &state));
         }
-        let install = d.button("Installer").expect("Installer");
-        let r = d.modal(click(install.center), |ui| ui_for(ui, &state));
-        assert_eq!(r, ModalResponse::Button(UpdateAction::Install));
+        let install = d.button("Mettre à jour").expect("Mettre à jour");
+        let r = d.window(click(install.center), |ctx| window_for(ctx, &state));
+        assert_eq!(r, Some(Some(UpdateAction::Install)));
+        let skip = d.button("Ignorer cette version").expect("Ignorer");
+        let r = d.window(click(skip.center), |ctx| window_for(ctx, &state));
+        assert_eq!(r, Some(Some(UpdateAction::Skip)));
         let later = d.button("Plus tard").expect("Plus tard");
-        let r = d.modal(click(later.center), |ui| ui_for(ui, &state));
-        assert_eq!(r, ModalResponse::Cancel);
+        let r = d.window(click(later.center), |ctx| window_for(ctx, &state));
+        assert_eq!(r, Some(None));
+        let r = d.window(vec![key(egui::Key::Escape)], |ctx| window_for(ctx, &state));
+        assert_eq!(r, Some(None), "Escape closes it");
 
         let state = UpdateState::Downloading(info(""));
-        d.modal(vec![], |ui| ui_for(ui, &state));
+        for _ in 0..2 {
+            assert_eq!(d.window(vec![], |ctx| window_for(ctx, &state)), None);
+        }
         assert!(d.button("Continuer en arrière-plan").is_some());
-        assert!(d.button("Installer").is_none());
+        assert!(d.button("Mettre à jour").is_none());
     }
 
-    fn ui_for(ui: &mut egui::Ui, state: &UpdateState) -> ModalResponse<UpdateAction> {
-        super::ui(ui, state, "99.0.1")
+    #[test]
+    fn sections_are_coloured_by_their_title() {
+        let p = Palette::family(egui::Theme::Dark);
+        assert_eq!(section_color(&p, "Ajouts"), p.success);
+        assert_eq!(section_color(&p, "Nouveautés"), p.success);
+        assert_eq!(section_color(&p, "Corrections"), p.warning);
+        assert_eq!(section_color(&p, "Retiré"), p.error);
+        assert_eq!(section_color(&p, "Interne"), p.cyan);
+    }
+
+    fn window_for(ctx: &egui::Context, state: &UpdateState) -> Option<Option<UpdateAction>> {
+        super::window(ctx, state, "99.0.1")
     }
 }

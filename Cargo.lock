@@ -6846,8 +6846,9 @@ checksum = "39ec24b3121d976906ece63c9daad25b85969647682eee313cb5779fdd69e14e"
 
 [[package]]
 name = "unicorns-ui"
-version = "0.6.0"
-source = "git+https://github.com/Ajustor/unicorns-ui?tag=v0.6.0#092f80730f2c084d6f2bc390f0c31515a12406ef"
+version = "0.6.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "5e61a6827048e6efac43d9be0fdd95bf63d4351f48402f7319ac4c136b434cfd"
 dependencies = [
  "egui",
  "egui-phosphor",
